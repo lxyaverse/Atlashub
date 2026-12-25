@@ -6,6 +6,8 @@
   "scripts": {
     "start": "node server.js",
     "check": "node --check server.js",
+    "catalog": "node scripts/build-catalog.mjs",
+    "catalog:check": "node scripts/build-catalog.mjs --check",
     "dev": "node server.js",
     "railway:login": "railway login",
     "railway:init": "railway init",
@@ -20,7 +22,7 @@
     "productivity",
     "tools"
   ],
-  "author": "AtlasHub",
+  "author": "AtlasHub contributors; original labs and server by shree12345667 (Shree Kale), https://github.com/shree12345667/ClonMed",
   "license": "MIT",
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.0.0",
