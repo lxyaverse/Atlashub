@@ -3,5 +3,12 @@
   "framework": null,
   "installCommand": "",
   "buildCommand": "",
-  "outputDirectory": "."
+  "outputDirectory": ".",
+  "redirects": [
+    {
+      "source": "/os.html",
+      "destination": "/",
+      "permanent": false
+    }
+  ]
 }

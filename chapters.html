@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AtlasHub: Live simulations for JEE & NEET classes</title>
+<meta name="description" content="Interactive physics, chemistry, biology and math simulations organised by NCERT Class 11 and 12 chapters, for JEE and NEET classrooms.">
+<link rel="icon" href="AtlasHub-logo.ico">
+<script src="atlas.js" defer></script>
+<style>
+  :root {
+    --ink: #111827;
+    --paper: #fffbeb;
+    --card: #ffffff;
+    --muted: #4b5563;
+    --physics: #1ca5eb;
+    --chemistry: #f472b6;
+    --biology: #4ade80;
+    --math: #ffb811;
+    --accent: #a78bfa;
+  }
+  * { box-sizing: border-box; }
+  html { font-size: 18px; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", Arial, sans-serif;
+    line-height: 1.4;
+  }
+  a { color: inherit; }
+  .wrap { max-width: 1280px; margin: 0 auto; padding: 0 20px; }
+
+  header { border-bottom: 4px solid var(--ink); background: var(--card); }
+  .top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; padding: 18px 0; }
+  .brand { display: flex; align-items: center; gap: 14px; }
+  .logo {
+    width: 52px; height: 52px; border: 4px solid var(--ink); border-radius: 14px;
+    background: var(--physics); box-shadow: 4px 4px 0 var(--ink);
+    display: grid; place-items: center; font-weight: 900; font-size: 1.4rem;
+  }
+  h1 { margin: 0; font-size: 1.7rem; font-weight: 900; letter-spacing: -0.02em; }
+  .tagline { margin: 2px 0 0; color: var(--muted); font-weight: 600; font-size: 0.95rem; }
+  .centre {
+    display: none; border: 3px solid var(--ink); border-radius: 999px; padding: 4px 14px;
+    background: var(--accent); font-weight: 800; font-size: 0.85rem;
+  }
+  .search {
+    flex: 1 1 280px; max-width: 420px; font: inherit; font-weight: 600; padding: 12px 16px;
+    border: 4px solid var(--ink); border-radius: 14px; box-shadow: 4px 4px 0 var(--ink); background: var(--card);
+  }
+  .search:focus { outline: none; box-shadow: 4px 4px 0 var(--physics); }
+
+  .controls { display: flex; flex-wrap: wrap; gap: 24px; padding: 18px 0 6px; }
+  .group { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+  .group-label { font-weight: 800; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin-right: 4px; }
+  .chip {
+    font: inherit; font-weight: 800; font-size: 0.95rem; cursor: pointer; color: var(--ink);
+    padding: 8px 16px; border: 3px solid var(--ink); border-radius: 14px; background: var(--card);
+    box-shadow: 3px 3px 0 var(--ink); transition: transform 0.06s, box-shadow 0.06s;
+  }
+  .chip:hover { transform: translate(-1px, -1px); box-shadow: 4px 4px 0 var(--ink); }
+  .chip:active { transform: translate(3px, 3px); box-shadow: none; }
+  .chip:focus-visible, .sim:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+  .chip[aria-pressed="true"] { background: var(--ink); color: #fff; }
+  .chip[data-subject="Physics"][aria-pressed="true"] { background: var(--physics); color: var(--ink); }
+  .chip[data-subject="Chemistry"][aria-pressed="true"] { background: var(--chemistry); color: var(--ink); }
+  .chip[data-subject="Biology"][aria-pressed="true"] { background: var(--biology); color: var(--ink); }
+  .chip[data-subject="Math"][aria-pressed="true"] { background: var(--math); color: var(--ink); }
+
+  .summary { margin: 14px 0 0; color: var(--muted); font-weight: 700; font-size: 0.9rem; }
+
+  main { padding: 18px 0 40px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 22px; }
+  .chapter {
+    background: var(--card); border: 4px solid var(--ink); border-radius: 18px;
+    box-shadow: 6px 6px 0 var(--ink); overflow: hidden; display: flex; flex-direction: column;
+  }
+  .chapter-head { padding: 12px 16px; border-bottom: 4px solid var(--ink); }
+  .chapter[data-subject="Physics"] .chapter-head { background: var(--physics); }
+  .chapter[data-subject="Chemistry"] .chapter-head { background: var(--chemistry); }
+  .chapter[data-subject="Biology"] .chapter-head { background: var(--biology); }
+  .chapter[data-subject="Math"] .chapter-head { background: var(--math); }
+  .meta { font-size: 0.75rem; font-weight: 900; text-transform: uppercase; letter-spacing: 0.08em; }
+  .chapter h2 { margin: 2px 0 0; font-size: 1.15rem; font-weight: 900; line-height: 1.25; }
+  .sims { list-style: none; margin: 0; padding: 14px; display: grid; gap: 10px; }
+  .sim {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 11px 14px; border: 3px solid var(--ink); border-radius: 12px; text-decoration: none;
+    font-weight: 800; background: var(--paper); box-shadow: 3px 3px 0 var(--ink);
+    transition: transform 0.06s, box-shadow 0.06s;
+  }
+  .sim:hover { transform: translate(-1px, -1px); box-shadow: 4px 4px 0 var(--ink); }
+  .sim:active { transform: translate(3px, 3px); box-shadow: none; }
+  .sim .go { font-size: 1.1rem; flex-shrink: 0; }
+
+  .empty { display: none; text-align: center; font-weight: 800; padding: 40px 0; color: var(--muted); }
+
+  footer { border-top: 4px solid var(--ink); background: var(--card); padding: 22px 0 28px; }
+  .more { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  .more a { text-decoration: none; }
+  .tip { margin: 16px 0 0; color: var(--muted); font-size: 0.85rem; font-weight: 600; }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="top">
+      <div class="brand">
+        <div class="logo" aria-hidden="true">A</div>
+        <div>
+          <h1>AtlasHub</h1>
+          <p class="tagline">Live simulations for JEE &amp; NEET classes, by NCERT chapter</p>
+        </div>
+        <span class="centre" id="centre"></span>
+      </div>
+      <input class="search" id="search" type="search" placeholder="Search a chapter or topic, e.g. projectile" aria-label="Search chapters and simulations">
+    </div>
+    <div class="controls">
+      <div class="group" role="group" aria-label="Class">
+        <span class="group-label">Class</span>
+        <button class="chip" type="button" data-class="all">11 &amp; 12</button>
+        <button class="chip" type="button" data-class="11">Class 11</button>
+        <button class="chip" type="button" data-class="12">Class 12</button>
+      </div>
+      <div class="group" role="group" aria-label="Subject">
+        <span class="group-label">Subject</span>
+        <button class="chip" type="button" data-subject="all">All</button>
+        <button class="chip" type="button" data-subject="Physics">Physics</button>
+        <button class="chip" type="button" data-subject="Chemistry">Chemistry</button>
+        <button class="chip" type="button" data-subject="Biology">Biology</button>
+        <button class="chip" type="button" data-subject="Math">Math</button>
+      </div>
+    </div>
+    <p class="summary" id="summary" aria-live="polite"></p>
+  </div>
+</header>
+
+<main>
+  <div class="wrap">
+    <div class="grid" id="grid"></div>
+    <p class="empty" id="empty">No chapter matches that. Try another word, or set Class and Subject back to all.</p>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="more">
+      <span class="group-label">More labs</span>
+      <a class="chip" href="Physics Lab Dashboard.html">All physics labs</a>
+      <a class="chip" href="Math Lab Dashboard.html">All math labs</a>
+      <a class="chip" href="medicof all.html">Medical &amp; clinical labs</a>
+      <a class="chip" href="index.html" target="_top">AtlasHub home</a>
+    </div>
+    <p class="tip">On a classroom screen, press F11 for full screen. Every simulation also works on a phone, so students can open it again at home.</p>
+    <p class="tip">Simulations created by <a href="https://github.com/shree12345667/ClonMed">shree12345667 (Shree Kale)</a>, used under the MIT licence. This index and catalog are an adaptation.</p>
+  </div>
+</footer>
+
+<script src="catalog.js"></script>
+<script>
+  // The list of simulations lives in catalog.json (built into catalog.js by scripts/build-catalog.mjs).
+  // Chapter names follow the NCERT Class 11 and 12 books. "?tab=" opens the right simulation on pages that hold several.
+  var CHAPTERS = window.ATLAS_CATALOG.chapters.map(function (ch) {
+    return {
+      c: ch.class, s: ch.subject, ch: ch.chapter, kw: ch.keywords,
+      sims: ch.sims.map(function (sim) { return [sim.label, sim.page + (sim.tab ? "?tab=" + sim.tab : "")]; })
+    };
+  });
+
+  (function () {
+    var grid = document.getElementById("grid");
+    var empty = document.getElementById("empty");
+    var summary = document.getElementById("summary");
+    var search = document.getElementById("search");
+    var classChips = document.querySelectorAll("[data-class]");
+    var subjectChips = document.querySelectorAll("button[data-subject]");
+
+    var state = { cls: "all", subject: "all", q: "" };
+    try {
+      var saved = JSON.parse(localStorage.getItem("atlashub_filters") || "{}");
+      if (saved.cls) state.cls = saved.cls;
+      if (saved.subject) state.subject = saved.subject;
+    } catch (e) { /* ignore */ }
+
+    var params = new URLSearchParams(location.search);
+    var centre = params.get("centre");
+    try { if (!centre) centre = localStorage.getItem("atlashub_centre"); } catch (e) { /* ignore */ }
+    if (centre) {
+      var badge = document.getElementById("centre");
+      badge.textContent = centre;
+      badge.title = "Usage from this browser is counted for this centre";
+      badge.style.display = "inline-block";
+    }
+
+    function el(tag, cls, text) {
+      var node = document.createElement(tag);
+      if (cls) node.className = cls;
+      if (text) node.textContent = text;
+      return node;
+    }
+
+    function matches(chapter) {
+      if (state.cls !== "all" && String(chapter.c) !== state.cls) return false;
+      if (state.subject !== "all" && chapter.s !== state.subject) return false;
+      if (!state.q) return true;
+      var hay = (chapter.ch + " " + chapter.s + " " + (chapter.kw || "") + " " + chapter.sims.map(function (x) { return x[0]; }).join(" ")).toLowerCase();
+      return state.q.split(/\s+/).every(function (word) { return hay.indexOf(word) !== -1; });
+    }
+
+    function render() {
+      grid.textContent = "";
+      var shown = CHAPTERS.filter(matches);
+      var pages = {};
+      shown.forEach(function (chapter) {
+        var card = el("section", "chapter");
+        card.setAttribute("data-subject", chapter.s);
+        var head = el("div", "chapter-head");
+        head.appendChild(el("div", "meta", "Class " + chapter.c + " · " + chapter.s));
+        head.appendChild(el("h2", null, chapter.ch));
+        card.appendChild(head);
+        var list = el("ul", "sims");
+        chapter.sims.forEach(function (sim) {
+          pages[sim[1]] = true;
+          var item = el("li");
+          var link = el("a", "sim");
+          link.href = sim[1];
+          link.appendChild(el("span", null, sim[0]));
+          var go = el("span", "go", "→");
+          go.setAttribute("aria-hidden", "true");
+          link.appendChild(go);
+          item.appendChild(link);
+          list.appendChild(item);
+        });
+        card.appendChild(list);
+        grid.appendChild(card);
+      });
+      var count = Object.keys(pages).length;
+      summary.textContent = count + " simulation" + (count === 1 ? "" : "s") + " in " + shown.length + " chapter" + (shown.length === 1 ? "" : "s");
+      empty.style.display = shown.length ? "none" : "block";
+
+      classChips.forEach(function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-class") === state.cls)); });
+      subjectChips.forEach(function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-subject") === state.subject)); });
+      try { localStorage.setItem("atlashub_filters", JSON.stringify({ cls: state.cls, subject: state.subject })); } catch (e) { /* ignore */ }
+    }
+
+    classChips.forEach(function (b) {
+      b.addEventListener("click", function () { state.cls = b.getAttribute("data-class"); render(); });
+    });
+    subjectChips.forEach(function (b) {
+      b.addEventListener("click", function () { state.subject = b.getAttribute("data-subject"); render(); });
+    });
+    search.addEventListener("input", function () { state.q = search.value.trim().toLowerCase(); render(); });
+
+    render();
+  })();
+</script>
+</body>
+</html>

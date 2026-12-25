@@ -1,6 +1,6 @@
 // catalog.json is the single list of simulations. This script:
 //   1. checks that every page and ?tab= target in it really exists, and
-//   2. writes catalog.js (window.ATLAS_CATALOG = ...) so index.html also works when opened as a file.
+//   2. writes catalog.js (window.ATLAS_CATALOG = ...) so the pages also work when opened as a file.
 // Run:  node scripts/build-catalog.mjs          (build)
 //       node scripts/build-catalog.mjs --check  (fail if catalog.js is out of date, for CI)
 import fs from "node:fs";

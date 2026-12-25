@@ -169,7 +169,7 @@ function inferCategory(fileName, title) {
 function buildLabCatalog() {
   try {
     const htmlFiles = fs.readdirSync(rootDir).filter(f => f.endsWith('.html'));
-    const excludePatterns = ['index.html', 'os.html', 'integration.html', 'educationist.html', 'mixofall.html'];
+    const excludePatterns = ['index.html', 'chapters.html', 'integration.html', 'educationist.html', 'mixofall.html'];
     
     return htmlFiles
       .filter(f => !excludePatterns.includes(f.toLowerCase()))
