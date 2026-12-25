@@ -1,7 +1,7 @@
-import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+// AtlasHub OS: tabs, lab search, built-in apps and profile.
+import { store, labs, findLab, searchLabs, recordOpen } from "./os-data.js";
 
+// Firebase is only needed for the profile, so it loads when someone opens it (or was signed in last time).
 const firebaseConfig = {
     apiKey: "AIzaSyA5tK-Q3dm5IyG68Bdd6j7NXxdGJYJX5cY",
     authDomain: "atlashub.firebaseapp.com",
@@ -10,9 +10,23 @@ const firebaseConfig = {
     messagingSenderId: "590467480687",
     appId: "1:590467480687:web:e237f18492dc9d0845a19a"
 };
-const app = initializeApp(firebaseConfig);
-const auth = getAuth(app);
-const db = getFirestore(app);
+let auth, db, fb;
+let firebaseReady = null;
+function loadFirebase() {
+    if (!firebaseReady) {
+        const base = "https://www.gstatic.com/firebasejs/11.6.1/firebase-";
+        firebaseReady = Promise.all([import(base + "app.js"), import(base + "auth.js"), import(base + "firestore.js")])
+            .then(([appMod, authMod, storeMod]) => {
+                fb = { ...authMod, ...storeMod };
+                const app = appMod.initializeApp(firebaseConfig);
+                auth = fb.getAuth(app);
+                db = fb.getFirestore(app);
+                fb.onAuthStateChanged(auth, onUser);
+            })
+            .catch((error) => { firebaseReady = null; throw error; });
+    }
+    return firebaseReady;
+}
 const ATLASHUB_APP_ID = "atlashub";
 
 const addressBar = document.getElementById('address-bar');
@@ -29,7 +43,9 @@ const wordScreen = document.getElementById('word-screen');
 const receiptScreen = document.getElementById('receipt-screen');
 const timetableScreen = document.getElementById('timetable-screen');
 const googleScreen = document.getElementById('google-screen');
-const nativeScreens = [homeScreen, wordScreen, receiptScreen, timetableScreen, googleScreen];
+const labsScreen = document.getElementById('labs-screen');
+const timerScreen = document.getElementById('timer-screen');
+const nativeScreens = [homeScreen, wordScreen, receiptScreen, timetableScreen, googleScreen, labsScreen, timerScreen];
 
 const HOME_URL = 'atlashubic://home';
 
@@ -88,7 +104,7 @@ window.addReceiptItem = function() {
         <td class="border-2 border-t-0 border-l-0 border-gray-900 p-2"><input type="text" class="w-full outline-none bg-transparent hover:bg-yellow-50 focus:bg-yellow-100 p-2" placeholder="Enter item description..."></td>
         <td class="border-2 border-t-0 border-gray-900 p-2"><input type="number" class="w-full outline-none bg-transparent hover:bg-yellow-50 focus:bg-yellow-100 p-2 text-center receipt-qty" value="1" min="1" oninput="window.calcReceiptTotal()"></td>
         <td class="border-2 border-t-0 border-gray-900 p-2"><input type="number" class="w-full outline-none bg-transparent hover:bg-yellow-50 focus:bg-yellow-100 p-2 text-right receipt-price" value="0" min="0" oninput="window.calcReceiptTotal()"></td>
-        <td class="border-2 border-t-0 border-r-0 border-gray-900 p-2 text-right receipt-line-total p-4">$0.00</td>
+        <td class="border-2 border-t-0 border-r-0 border-gray-900 p-2 text-right receipt-line-total p-4">${store.get("currency", "₹")}0.00</td>
         <td class="text-center no-print"><button onclick="this.parentElement.parentElement.remove(); window.calcReceiptTotal();" class="text-red-500 hover:text-red-700 w-8 h-8 rounded-full hover:bg-red-100 transition-colors"><i class="fas fa-trash"></i></button></td>
     `;
     tbody.appendChild(tr);
@@ -100,11 +116,11 @@ window.calcReceiptTotal = function() {
         const qty = parseFloat(tr.querySelector('.receipt-qty').value) || 0;
         const price = parseFloat(tr.querySelector('.receipt-price').value) || 0;
         const sub = qty * price;
-        tr.querySelector('.receipt-line-total').innerText = '$' + sub.toFixed(2);
+        tr.querySelector('.receipt-line-total').innerText = store.get('currency', '₹') + sub.toFixed(2);
         total += sub;
     });
-    document.getElementById('receipt-subtotal').innerText = '$' + total.toFixed(2);
-    document.getElementById('receipt-grand-total').innerText = '$' + total.toFixed(2);
+    document.getElementById('receipt-subtotal').innerText = store.get('currency', '₹') + total.toFixed(2);
+    document.getElementById('receipt-grand-total').innerText = store.get('currency', '₹') + total.toFixed(2);
 };
 
 // Signature Canvas
@@ -179,7 +195,8 @@ window.printAppArea = function(elementId) {
     // Convert inputs/textareas to div text for clean printing
     clone.querySelectorAll('input:not([type="checkbox"]), textarea').forEach(input => {
         const span = document.createElement('div');
-        span.innerHTML = input.value.replace(/\n/g, '<br>');
+        span.textContent = input.value;
+        span.style.whiteSpace = 'pre-wrap';
         span.className = input.className;
         input.parentNode.replaceChild(span, input);
     });
@@ -187,7 +204,7 @@ window.printAppArea = function(elementId) {
     const win = window.open('', '', 'width=1000,height=800');
     win.document.write(`
         <html><head><title>Export</title>
-        <script src="https://cdn.tailwindcss.com"><\/script>
+        <link href="${new URL('os.css', location.href)}" rel="stylesheet">
         <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
         <style>
             body { font-family: monospace; padding: 40px; background: white; }
@@ -212,6 +229,7 @@ function triggerLoadAnimation() {
 function generateId() { return 'tab-' + Math.random().toString(36).substr(2, 9); }
 
 window.createNewTab = function(url = HOME_URL) {
+    recordOpen(url);
     const tab = {
         id: generateId(),
         url: url,
@@ -229,9 +247,14 @@ function getDomain(url) {
     if (url === 'atlashubic://receipt') return 'Receipt Maker';
     if (url === 'atlashubic://timetable') return 'Timetable';
     if (url === 'atlashubic://google') return 'Google Search';
+    if (url === 'atlashubic://labs') return 'Lab library';
+    if (url === 'atlashubic://timer') return 'Study timer';
+    if (url.startsWith('chapters.html')) return 'NCERT chapters';
+    if (url.startsWith('medicof all.html')) return 'Medical labs';
+    if (findLab(url)) return findLab(url).title;
     try {
         if (url.includes('netlify.app')) return 'AtlasHub Lab';
-        if (!url.startsWith('http') && url.includes('.html')) return url.replace('.html', '').toUpperCase();
+        if (!url.startsWith('http') && url.includes('.html')) return url.replace(/\.html.*$/, '');
         return new URL(url).hostname.replace('www.', '');
     } catch (e) { return url; }
 }
@@ -252,20 +275,24 @@ window.renderTabs = function() {
         
         let iconClass = 'fa-globe text-gray-400';
         if (tab.url === HOME_URL) iconClass = 'fa-house text-blue-400';
-        else if (tab.url === 'atlashubic://google' || tab.url.includes('google.com')) iconClass = 'fa-google text-blue-500';
+        else if (tab.url === 'atlashubic://google') iconClass = 'fa-google text-blue-500';
+        else if (findLab(tab.url)) iconClass = 'fa-flask text-orange-500';
         else if (tab.url.startsWith('atlashubic://')) iconClass = 'fa-laptop-code text-green-500';
         else if (tab.url.includes('netlify.app')) iconClass = 'fa-microscope text-blue-500';
 
         tabEl.innerHTML = `
             <div class="flex items-center gap-2 truncate pointer-events-none">
-                <i class="fab ${iconClass} text-xs"></i>
-                <span class="truncate font-medium">${tab.title}</span>
+                <i class="${iconClass.startsWith('fa-google') ? 'fab' : 'fas'} ${iconClass} text-xs"></i>
+                <span class="tab-title truncate font-medium"></span>
             </div>
-            <button onclick="window.closeTab(event, '${tab.id}')" class="opacity-0 group-hover:opacity-100 hover:bg-gray-300 rounded-md w-5 h-5 flex items-center justify-center transition-all text-gray-500">
+            <button onclick="window.closeTab(event, '${tab.id}')" aria-label="Close tab" class="opacity-0 group-hover:opacity-100 focus:opacity-100 hover:bg-gray-300 rounded-md w-5 h-5 flex items-center justify-center transition-all text-gray-500">
                 <i class="fas fa-times text-[10px]"></i>
             </button>
         `;
+        tabEl.querySelector('.tab-title').textContent = tab.title;
+        tabEl.title = tab.title;
         container.appendChild(tabEl);
+        if (isActive) tabEl.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     });
 };
 
@@ -281,15 +308,27 @@ window.switchTab = function(id) {
     nativeScreens.forEach(s => s.classList.add('hidden'));
     Array.from(iframeContainer.children).forEach(f => f.classList.add('hidden'));
 
+    crawlerRun++; // drop any search still in progress
+    window.updateToolbar(tab);
+    saveSession();
+
     // Show appropriate content
     addressBar.value = tab.url === HOME_URL ? '' : tab.url;
 
     if (tab.url === HOME_URL) {
         homeScreen.classList.remove('hidden');
         homeSearchBar.value = '';
+        window.renderHome();
     } else if (tab.url === 'atlashubic://google') {
         googleScreen.classList.remove('hidden');
         googleScreen.classList.add('flex');
+    } else if (tab.url === 'atlashubic://labs') {
+        labsScreen.classList.remove('hidden');
+        labsScreen.classList.add('flex');
+        window.renderLabs();
+    } else if (tab.url === 'atlashubic://timer') {
+        timerScreen.classList.remove('hidden');
+        timerScreen.classList.add('flex');
     } else if (tab.url === 'atlashubic://word') {
         wordScreen.classList.remove('hidden');
         wordScreen.classList.add('flex');
@@ -301,7 +340,7 @@ window.switchTab = function(id) {
     } else if (tab.url === 'atlashubic://timetable') {
         timetableScreen.classList.remove('hidden');
         timetableScreen.classList.add('flex');
-        if(document.querySelectorAll('#timetable-body tr').length === 0) {
+        if(document.querySelectorAll('#timetable-body tr').length === 0 && !window.loadTimetable()) {
             window.addTimetableRow();
             window.addTimetableRow();
             window.addTimetableRow();
@@ -310,16 +349,22 @@ window.switchTab = function(id) {
         if (!tab.iframe) {
             const iframe = document.createElement('iframe');
             iframe.className = 'w-full h-full border-none absolute inset-0 bg-white';
+            iframe.title = tab.title;
+            iframe.allow = 'fullscreen; autoplay';
+            iframe.addEventListener('load', () => followFrame(tab, iframe));
             iframe.src = tab.url;
+            tab.frameUrl = tab.url;
             iframeContainer.appendChild(iframe);
             tab.iframe = iframe;
         }
+        if (tab.frameUrl !== tab.url) { tab.iframe.src = tab.url; tab.frameUrl = tab.url; }
         tab.iframe.classList.remove('hidden');
     }
 };
 
 window.closeTab = function(e, id) {
-    e.stopPropagation(); 
+    e.stopPropagation();
+    id = id || activeTabId;
     if (tabs.length === 1) {
         const tab = tabs[0];
         if (tab.iframe) tab.iframe.remove();
@@ -362,7 +407,7 @@ homeSearchBar.addEventListener('keypress', function (e) {
 function processInput(input) {
     triggerLoadAnimation();
     const urlPattern = /^(https?:\/\/)?([\w.-]+)\.([a-z]{2,6}\.?)(\/[\w.-]*)*\/?$/i;
-    if (input.startsWith('atlashubic://')) {
+    if (input.startsWith('atlashubic://') || findLab(input)) {
         window.loadWebPage(input);
     } else if (urlPattern.test(input) || input.startsWith('http')) {
         let finalUrl = input.startsWith('http') ? input : 'https://' + input;
@@ -375,6 +420,7 @@ function processInput(input) {
 window.loadWebPage = function(url) {
     const tab = tabs.find(t => t.id === activeTabId);
     if (!tab) return;
+    recordOpen(url);
     tab.url = url;
     tab.title = url === HOME_URL ? 'New Tab' : getDomain(url);
     if (tab.history[tab.historyIndex] !== url) {
@@ -382,7 +428,6 @@ window.loadWebPage = function(url) {
         tab.history.push(url);
         tab.historyIndex++;
     }
-    if (tab.iframe && url !== HOME_URL && !url.startsWith('atlashubic://')) tab.iframe.src = url;
     window.switchTab(activeTabId);
 };
 
@@ -393,7 +438,6 @@ window.goBack = function() {
         triggerLoadAnimation();
         tab.url = tab.history[tab.historyIndex];
         tab.title = tab.url === HOME_URL ? 'New Tab' : getDomain(tab.url);
-        if(tab.iframe && tab.url !== HOME_URL && !tab.url.startsWith('atlashubic://')) tab.iframe.src = tab.url;
         window.switchTab(activeTabId);
     }
 };
@@ -405,7 +449,6 @@ window.goForward = function() {
         triggerLoadAnimation();
         tab.url = tab.history[tab.historyIndex];
         tab.title = tab.url === HOME_URL ? 'New Tab' : getDomain(tab.url);
-        if(tab.iframe && tab.url !== HOME_URL && !tab.url.startsWith('atlashubic://')) tab.iframe.src = tab.url;
         window.switchTab(activeTabId);
     }
 };
@@ -425,73 +468,85 @@ window.goHome = function() {
     window.loadWebPage(HOME_URL);
 };
 
-async function executeCrawler(query) {
-    const tab = tabs.find(t => t.id === activeTabId);
-    if (tab && tab.iframe) tab.iframe.classList.add('hidden');
-    nativeScreens.forEach(s => s.classList.add('hidden')); 
-    searchOverlay.classList.remove('hidden'); 
-    
-    addressBar.value = query;
-    searchResults.innerHTML = '';
-    crawlerStatus.textContent = `Deploying crawler nodes for: "${query}"...`;
-    setTimeout(() => { crawlerStatus.textContent = `Indexing global databases for: "${query}"...`; }, 600);
+let crawlerRun = 0;
 
-    try {
-        const response = await fetch(`https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(query)}&utf8=&format=json&origin=*`);
-        const data = await response.json();
-        setTimeout(() => { renderSearchResults(data.query.search, query); }, 1200);
-    } catch (error) {
-        crawlerStatus.textContent = `Crawler encountered an anomaly. Connection failed.`;
-        crawlerStatus.classList.remove('typing-cursor');
-        searchResults.innerHTML = `<div class="text-red-500 bg-red-50 p-4 rounded-xl border border-red-100">Unable to index the web at this moment.</div>`;
+function resultCard(title, url, tag, text) {
+    const card = document.createElement('button');
+    card.className = 'block w-full text-left bg-white p-5 border-4 border-gray-900 shadow-[6px_6px_0_0_rgba(17,24,39,1)] hover:shadow-[2px_2px_0_0_rgba(17,24,39,1)] hover:translate-y-[4px] hover:translate-x-[4px] transition-all duration-150';
+    const label = document.createElement('span');
+    label.className = 'text-xs font-bold text-blue-700';
+    label.textContent = tag;
+    const heading = document.createElement('span');
+    heading.className = 'block text-xl font-bold text-gray-900';
+    heading.textContent = title;
+    card.append(label, heading);
+    if (text) {
+        const p = document.createElement('span');
+        p.className = 'block text-gray-700 text-sm mt-1';
+        p.textContent = text;
+        card.append(p);
     }
+    card.onclick = () => window.loadWebPage(url);
+    return card;
 }
 
-function renderSearchResults(results, query) {
-    crawlerStatus.textContent = `Index complete. Found ${results.length} highly relevant nodes for "${query}".`;
+// Labs come first and appear at once; Wikipedia articles follow when they arrive.
+async function executeCrawler(query) {
+    const run = ++crawlerRun;
+    const tab = tabs.find(t => t.id === activeTabId);
+    if (tab && tab.iframe) tab.iframe.classList.add('hidden');
+    nativeScreens.forEach(s => s.classList.add('hidden'));
+    searchOverlay.classList.remove('hidden');
+    searchOverlay.classList.add('flex');
+    addressBar.value = query;
+
+    const found = searchLabs(query).slice(0, 12);
+    searchResults.replaceChildren(...found.map(lab => resultCard(lab.title, lab.page, lab.category + ' lab')));
+    const labText = `${found.length} ${found.length === 1 ? 'lab' : 'labs'}`;
+    crawlerStatus.classList.add('typing-cursor');
+    crawlerStatus.textContent = `${labText} for "${query}". Searching Wikipedia...`;
+
+    let articles = [];
+    let failed = false;
+    try {
+        const response = await fetch(`https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(query)}&utf8=&format=json&origin=*`);
+        articles = (await response.json()).query.search;
+    } catch (error) { failed = true; }
+    if (run !== crawlerRun) return;
+
     crawlerStatus.classList.remove('typing-cursor');
-
-    if (results.length === 0) {
-        searchResults.innerHTML = `
-            <div class="text-center py-12">
-                <i class="fas fa-ghost text-4xl text-gray-300 mb-4 block"></i>
-                <h3 class="text-lg text-gray-600">No nodes found for "${query}"</h3>
-            </div>`;
-        return;
-    }
-
-    results.forEach((result, index) => {
-        const articleUrl = `https://en.wikipedia.org/wiki/${encodeURIComponent(result.title)}`;
-        const delay = index * 100; 
-        const card = document.createElement('div');
-        card.className = `group bg-white p-6 border-4 border-gray-900 shadow-[6px_6px_0_0_rgba(17,24,39,1)] hover:shadow-[2px_2px_0_0_rgba(17,24,39,1)] hover:translate-y-[4px] hover:translate-x-[4px] transition-all duration-150 transform opacity-0`;
-        card.style.animation = `fadeUp 0.5s ease forwards ${delay}ms`;
-        card.innerHTML = `
-            <div class="flex items-start gap-4">
-                <div class="pt-1 hidden sm:block">
-                    <div class="w-10 h-10 bg-gray-100 border-2 border-gray-900 flex items-center justify-center text-gray-900 group-hover:bg-blue-400 transition-colors">
-                        <i class="fas fa-globe text-sm"></i>
-                    </div>
-                </div>
-                <div class="flex-1">
-                    <div class="flex items-center gap-2 mb-2">
-                        <span class="text-xs font-mono text-gray-900 bg-gray-200 px-2 py-0.5 border border-gray-900">NODE:${result.pageid}</span>
-                        <span class="text-xs text-blue-600 font-bold uppercase tracking-wider">AtlasHub Index</span>
-                    </div>
-                    <a href="#" onclick="window.loadWebPage('${articleUrl}'); return false;" class="text-xl font-bold text-gray-900 group-hover:text-blue-600 transition-colors block mb-2 font-mono">
-                        ${result.title}
-                    </a>
-                    <p class="text-gray-700 text-sm leading-relaxed font-sans">${result.snippet}...</p>
-                </div>
-            </div>
-        `;
-        searchResults.appendChild(card);
+    crawlerStatus.textContent = failed
+        ? `${labText} for "${query}". Wikipedia could not be reached.`
+        : `${labText} and ${articles.length} Wikipedia ${articles.length === 1 ? 'article' : 'articles'} for "${query}".`;
+    articles.forEach(a => {
+        const text = new DOMParser().parseFromString(a.snippet, 'text/html').body.textContent + '...';
+        searchResults.append(resultCard(a.title, `https://en.wikipedia.org/wiki/${encodeURIComponent(a.title)}`, 'Wikipedia', text));
     });
 }
 
-const style = document.createElement('style');
-style.innerHTML = `@keyframes fadeUp { to { opacity: 1; transform: translateY(0); } }`;
-document.head.appendChild(style);
+// When a link inside a lab or the chapter list moves the frame, keep the tab title, address and Back button in step.
+function followFrame(tab, iframe) {
+    let page;
+    try {
+        const loc = iframe.contentWindow.location;
+        if (loc.origin !== location.origin || !/\.html$/.test(loc.pathname)) return;
+        page = decodeURIComponent(loc.pathname.split('/').pop()) + loc.search;
+        iframe.contentWindow.addEventListener('keydown', onShortcut);
+    } catch (e) { return; } // another site: the browser does not let us look
+    if (page === tab.url || page === decodeURI(tab.url)) return;
+    recordOpen(page);
+    tab.url = tab.frameUrl = page;
+    tab.title = getDomain(page);
+    tab.history = tab.history.slice(0, tab.historyIndex + 1).concat(page);
+    tab.historyIndex++;
+    window.renderTabs();
+    saveSession();
+    if (tab.id === activeTabId) { addressBar.value = page; window.updateToolbar(tab); }
+}
+
+function saveSession() {
+    store.set('session', { urls: tabs.map(t => t.url), active: tabs.findIndex(t => t.id === activeTabId) });
+}
 
 // --- DASHBOARD & AUTH LOGIC ---
 const dashboardModal = document.getElementById('dashboard-modal');
@@ -517,7 +572,8 @@ let currentUser = null;
 let unsubscribeDoc = null;
 let authCustomPfpBase64 = null;
 
-onAuthStateChanged(auth, (user) => {
+function onUser(user) {
+    store.set("signedIn", !!user);
     if (user) {
         currentUser = user;
         authView.classList.add('hidden');
@@ -533,12 +589,12 @@ onAuthStateChanged(auth, (user) => {
         displayUsername.textContent = "Loading...";
         if (unsubscribeDoc) { unsubscribeDoc(); unsubscribeDoc = null; }
     }
-});
+}
 
 async function loadUserData() {
     if (!currentUser) return;
-    const profileRef = doc(db, 'artifacts', ATLASHUB_APP_ID, 'users', currentUser.uid, 'profile', 'main');
-    unsubscribeDoc = onSnapshot(profileRef, (docSnap) => {
+    const profileRef = fb.doc(db, 'artifacts', ATLASHUB_APP_ID, 'users', currentUser.uid, 'profile', 'main');
+    unsubscribeDoc = fb.onSnapshot(profileRef, (docSnap) => {
         if (docSnap.exists()) {
             const data = docSnap.data();
             
@@ -560,6 +616,8 @@ async function loadUserData() {
 window.openDashboard = function() {
     dashboardModal.classList.remove('hidden');
     dashboardModal.classList.add('flex');
+    window.renderDashboard();
+    loadFirebase().catch(() => {});
     
     if (currentUser) {
         authView.classList.add('hidden');
@@ -617,6 +675,7 @@ function showAuthError(msg) {
 }
 
 window.handleAuth = async function() {
+    try { await loadFirebase(); } catch (e) { showAuthError("Could not reach the login service. Check your connection."); return; }
     const rawUsername = authUsername.value.trim();
     const password = document.getElementById('auth-password').value;
     const displayName = authDisplayName.value.trim() || rawUsername; // Use provided name or default to username
@@ -637,9 +696,9 @@ window.handleAuth = async function() {
 
     try {
         if (isRegistering) {
-            const cred = await createUserWithEmailAndPassword(auth, email, password);
+            const cred = await fb.createUserWithEmailAndPassword(auth, email, password);
             const finalPfp = authCustomPfpBase64 || `https://api.dicebear.com/7.x/bottts/svg?seed=${rawUsername}`;
-            await setDoc(doc(db, 'artifacts', ATLASHUB_APP_ID, 'users', cred.user.uid, 'profile', 'main'), {
+            await fb.setDoc(fb.doc(db, 'artifacts', ATLASHUB_APP_ID, 'users', cred.user.uid, 'profile', 'main'), {
                 username: displayName,
                 bio: "",
                 pfp: finalPfp,
@@ -647,7 +706,7 @@ window.handleAuth = async function() {
                 createdAt: new Date().toISOString()
             });
         } else {
-            await signInWithEmailAndPassword(auth, email, password);
+            await fb.signInWithEmailAndPassword(auth, email, password);
         }
         authUsername.value = "";
         document.getElementById('auth-password').value = "";
@@ -665,23 +724,23 @@ window.handleAuth = async function() {
 };
 
 window.handleLogout = async function() {
-    try { await signOut(auth); } 
+    try { await fb.signOut(auth); } 
     catch (error) { console.error("Logout Error", error); }
 };
 
 window.saveBio = async function() {
     if (!currentUser) return;
     const bio = document.getElementById('user-bio').value;
-    const profileRef = doc(db, 'artifacts', ATLASHUB_APP_ID, 'users', currentUser.uid, 'profile', 'main');
-    await setDoc(profileRef, { bio }, { merge: true });
+    const profileRef = fb.doc(db, 'artifacts', ATLASHUB_APP_ID, 'users', currentUser.uid, 'profile', 'main');
+    await fb.setDoc(profileRef, { bio }, { merge: true });
 };
 
 window.saveUsername = async function() {
     if (!currentUser) return;
     const newUsername = document.getElementById('display-username').innerText.trim();
     if (!newUsername) return; 
-    const profileRef = doc(db, 'artifacts', ATLASHUB_APP_ID, 'users', currentUser.uid, 'profile', 'main');
-    await setDoc(profileRef, { username: newUsername }, { merge: true });
+    const profileRef = fb.doc(db, 'artifacts', ATLASHUB_APP_ID, 'users', currentUser.uid, 'profile', 'main');
+    await fb.setDoc(profileRef, { username: newUsername }, { merge: true });
 };
 
 window.previewPFP = function(event) {
@@ -691,24 +750,44 @@ window.previewPFP = function(event) {
         reader.onload = async function(e) {
             pfpImage.src = e.target.result;
             if (currentUser) {
-                const profileRef = doc(db, 'artifacts', ATLASHUB_APP_ID, 'users', currentUser.uid, 'profile', 'main');
-                await setDoc(profileRef, { pfp: e.target.result }, { merge: true });
+                const profileRef = fb.doc(db, 'artifacts', ATLASHUB_APP_ID, 'users', currentUser.uid, 'profile', 'main');
+                await fb.setDoc(profileRef, { pfp: e.target.result }, { merge: true });
             }
         }
         reader.readAsDataURL(file);
     }
 };
 
-document.addEventListener('keydown', function(e) {
-    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 't') {
+function onShortcut(e) {
+    const typing = e.target.closest && e.target.closest('input, textarea, select, [contenteditable="true"]');
+    if (e.key === '/' && !typing && e.view === window) {
         e.preventDefault();
+        (homeScreen.classList.contains('hidden') ? addressBar : homeSearchBar).focus();
+        return;
+    }
+    if (e.key === 'Escape') window.closeSettings();
+    if (!e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.code === 'KeyT') { e.preventDefault(); window.createNewTab(); }
+    else if (e.code === 'KeyW') { e.preventDefault(); window.closeTab(e, activeTabId); }
+    else if (/^Digit[1-9]$/.test(e.code)) {
+        const tab = tabs[Number(e.code.slice(5)) - 1];
+        if (tab) { e.preventDefault(); window.switchTab(tab.id); }
+    }
+}
+document.addEventListener('keydown', onShortcut);
+
+window.currentTab = () => tabs.find(t => t.id === activeTabId);
+
+// Restore the last session, or start on the home screen.
+export function boot() {
+    const session = store.get('session', null);
+    if (store.get('restore', true) && session && session.urls.length) {
+        tabs = session.urls.slice(0, 20).map(url => ({
+            id: generateId(), url, title: url === HOME_URL ? 'New Tab' : getDomain(url), history: [url], historyIndex: 0, iframe: null
+        }));
+        window.switchTab((tabs[session.active] || tabs[0]).id); // the other tabs load when they are opened
+    } else {
         window.createNewTab();
     }
-    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'w') {
-        e.preventDefault();
-        if (activeTabId) window.closeTab(e, activeTabId);
-    }
-});
-
-// System Boot
-window.createNewTab();
+    if (store.get('signedIn', false)) loadFirebase().catch(() => {});
+}

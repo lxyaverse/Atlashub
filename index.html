@@ -4,7 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>AtlasHub OS</title>
-    <script src="https://cdn.tailwindcss.com"></script>
+    <meta name="description" content="Interactive physics, chemistry, biology and maths simulations for JEE and NEET classes.">
+    <link rel="icon" href="AtlasHub-logo.ico">
+    <link rel="stylesheet" href="os.css">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
     <style>
         /* Minimalist Scrollbar */
@@ -80,6 +82,11 @@
             scrollbar-width: none;
         }
 
+        button:focus-visible, a:focus-visible { outline: 3px solid #2563eb; outline-offset: 2px; }
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+        }
+
         /* Editable Areas */
         [contenteditable]:empty:before {
             content: attr(placeholder);
@@ -87,6 +94,7 @@
             cursor: text;
         }
     </style>
+<script src="catalog.js" defer></script>
 <script src="atlas.js" defer></script>
 </head>
 <body class="bg-gray-300 h-screen w-screen overflow-hidden flex items-center justify-center p-2 sm:p-6 font-mono">
@@ -98,12 +106,12 @@
         <div id="loading-bar" class="absolute top-0 left-0 h-1.5 bg-blue-600 w-0 z-50"></div>
 
         <!-- Top Window Bar with Tabs -->
-        <div class="bg-gray-200 px-3 pt-2 flex items-end gap-2 border-b-4 border-gray-900 z-40 relative">
+        <div class="bg-gray-200 px-3 pt-2 flex items-end gap-2 border-b-4 border-gray-900 z-30 relative">
             <!-- Window Controls -->
             <div class="flex gap-2 mb-2.5 mr-2">
-                <div class="w-4 h-4 bg-red-500 border-2 border-gray-900 hover:bg-red-600 cursor-pointer transition-colors"></div>
-                <div class="w-4 h-4 bg-yellow-400 border-2 border-gray-900 hover:bg-yellow-500 cursor-pointer transition-colors"></div>
-                <div class="w-4 h-4 bg-green-500 border-2 border-gray-900 hover:bg-green-600 cursor-pointer transition-colors"></div>
+                <button onclick="window.closeTab(event, null)" title="Close this tab" aria-label="Close this tab" class="w-4 h-4 bg-red-500 border-2 border-gray-900 hover:bg-red-600 cursor-pointer transition-colors"></button>
+                <button onclick="goHome()" title="Home" aria-label="Home" class="w-4 h-4 bg-yellow-400 border-2 border-gray-900 hover:bg-yellow-500 cursor-pointer transition-colors"></button>
+                <button onclick="window.toggleFullscreen()" title="Full screen" aria-label="Full screen" class="w-4 h-4 bg-green-500 border-2 border-gray-900 hover:bg-green-600 cursor-pointer transition-colors"></button>
             </div>
             
             <!-- Tabs Container -->
@@ -112,31 +120,32 @@
             </div>
 
             <!-- Add Tab Button -->
-            <button onclick="createNewTab()" title="New Tab (Ctrl+T)" class="mb-1.5 p-1.5 bg-white text-gray-800 brutal-btn flex items-center justify-center">
+            <button onclick="createNewTab()" title="New tab (Alt+T)" aria-label="New tab" class="mb-1.5 p-1.5 bg-white text-gray-800 brutal-btn flex items-center justify-center">
                 <i class="fas fa-plus text-sm"></i>
             </button>
         </div>
 
         <!-- Browser Toolbar -->
-        <header class="bg-white border-b-4 border-gray-900 px-4 py-3 flex items-center gap-4 z-30 relative">
+        <header class="bg-white border-b-4 border-gray-900 px-2 sm:px-4 py-3 flex items-center gap-2 sm:gap-4 z-40 relative">
             
             <!-- Navigation Actions -->
             <div class="flex gap-3 text-gray-800">
-                <button onclick="goBack()" class="bg-gray-100 p-2 brutal-btn"><i class="fas fa-chevron-left text-sm"></i></button>
-                <button onclick="goForward()" class="bg-gray-100 p-2 brutal-btn"><i class="fas fa-chevron-right text-sm"></i></button>
-                <button onclick="reloadPage()" class="bg-gray-100 p-2 brutal-btn"><i class="fas fa-rotate-right text-sm"></i></button>
-                <button onclick="goHome()" class="bg-gray-100 p-2 brutal-btn"><i class="fas fa-house text-sm"></i></button>
+                <button onclick="goBack()" title="Back" aria-label="Back" class="bg-gray-100 p-2 brutal-btn"><i class="fas fa-chevron-left text-sm"></i></button>
+                <button onclick="goForward()" title="Forward" aria-label="Forward" class="bg-gray-100 p-2 brutal-btn hidden sm:block"><i class="fas fa-chevron-right text-sm"></i></button>
+                <button onclick="reloadPage()" title="Reload" aria-label="Reload" class="bg-gray-100 p-2 brutal-btn hidden sm:block"><i class="fas fa-rotate-right text-sm"></i></button>
+                <button onclick="goHome()" title="Home" aria-label="Home" class="bg-gray-100 p-2 brutal-btn"><i class="fas fa-house text-sm"></i></button>
             </div>
 
             <!-- Omnibox (Address Bar & Crawler) -->
             <div class="flex-1 max-w-3xl mx-auto relative group">
                 <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none z-10">
-                    <img src="https://res.cloudinary.com/ds93qby5a/image/upload/v1777557271/3e89a999-c62a-4c1e-972c-d67b0db24048_agmy1w.png" alt="AtlasHub" class="h-5 w-5 object-contain grayscale">
+                    <img src="AtlasHub-logo.ico" alt="" class="h-5 w-5 object-contain">
                 </div>
                 <input type="text" id="address-bar" 
                     class="block w-full pl-12 pr-10 py-2.5 font-sans brutal-box bg-white text-gray-900 placeholder-gray-500 focus:outline-none focus:bg-gray-50 sm:text-base" 
-                    placeholder="Search the web or enter URL..."
-                    value="">
+                    placeholder="Search labs, the web or enter URL..."
+                    autocomplete="off" aria-label="Search or enter address" value="">
+                <div id="address-suggest" class="hidden absolute left-0 right-0 top-full mt-3 bg-white border-4 border-gray-900 shadow-[8px_8px_0px_0px_#111827] z-50 font-sans max-h-80 overflow-y-auto"></div>
                 <div class="absolute inset-y-0 right-0 pr-4 flex items-center z-10">
                     <i class="fas fa-magnifying-glass text-gray-900 text-sm"></i>
                 </div>
@@ -144,8 +153,11 @@
 
             <!-- Right side tools -->
             <div class="flex gap-3 text-gray-800 ml-auto items-center">
-                <button class="bg-gray-100 p-2 brutal-btn" title="AtlasHub Network Status"><i class="fas fa-network-wired text-sm"></i></button>
-                <button class="bg-gray-100 p-2 brutal-btn" title="Settings"><i class="fas fa-gear text-sm"></i></button>
+                <button id="timer-chip" onclick="createNewTab('atlashubic://timer')" title="Study timer" class="hidden bg-[#ffc107] border-2 border-gray-900 px-2 py-1 font-bold text-sm"></button>
+                <button id="fav-btn" onclick="window.toggleFavourite()" class="hidden bg-gray-100 p-2 brutal-btn" title="Add to favourites" aria-label="Add to favourites"><i class="far fa-star text-sm"></i></button>
+                <button id="open-out-btn" onclick="window.openOutside()" class="hidden bg-gray-100 p-2 brutal-btn" title="Open in a browser tab" aria-label="Open in a browser tab"><i class="fas fa-up-right-from-square text-sm"></i></button>
+                <span id="net-status" class="hidden sm:block p-2" title="Online" role="status"><i class="fas fa-network-wired text-sm text-green-600"></i></span>
+                <button onclick="window.openSettings()" class="bg-gray-100 p-2 brutal-btn" title="Settings" aria-label="Settings"><i class="fas fa-gear text-sm"></i></button>
                 
                 <!-- Toolbar Profile Picture -->
                 <div id="toolbar-profile-container" class="hidden ml-2 cursor-pointer hover:scale-110 transition-transform active:scale-95" onclick="openDashboard()" title="Open System Dashboard">
@@ -158,8 +170,14 @@
         <main class="flex-1 relative bg-white flex flex-row overflow-hidden font-sans">
             
             <!-- Side Navigation Bar -->
-            <aside class="w-20 border-r-4 border-gray-900 bg-gray-200 flex flex-col items-center py-6 gap-6 z-40 shrink-0 overflow-y-auto no-scrollbar">
-                <button onclick="createNewTab('medicof all.html')" class="w-12 h-12 border-4 border-gray-900 rounded-2xl shadow-[4px_4px_0px_0px_#111827] bg-[#1CA5EB] hover:bg-blue-400 flex items-center justify-center transition-all active:translate-x-[4px] active:translate-y-[4px] active:shadow-none shrink-0" title="Educational Tools">
+            <aside class="w-16 sm:w-20 border-r-4 border-gray-900 bg-gray-200 flex flex-col items-center py-4 gap-4 z-40 shrink-0 overflow-y-auto no-scrollbar">
+                <button onclick="createNewTab('atlashubic://labs')" class="w-12 h-12 border-4 border-gray-900 rounded-2xl shadow-[4px_4px_0px_0px_#111827] bg-[#ff7f50] hover:bg-orange-400 flex items-center justify-center transition-all active:translate-x-[4px] active:translate-y-[4px] active:shadow-none shrink-0" title="Lab library" aria-label="Lab library">
+                    <i class="fas fa-flask text-xl text-white"></i>
+                </button>
+                <button onclick="createNewTab('chapters.html')" class="w-12 h-12 border-4 border-gray-900 rounded-2xl shadow-[4px_4px_0px_0px_#111827] bg-[#1e3a8a] hover:bg-blue-800 flex items-center justify-center transition-all active:translate-x-[4px] active:translate-y-[4px] active:shadow-none shrink-0" title="NCERT chapters, Class 11 and 12" aria-label="NCERT chapters, Class 11 and 12">
+                    <i class="fas fa-book-open text-xl text-white"></i>
+                </button>
+                <button onclick="createNewTab('medicof all.html')" class="w-12 h-12 border-4 border-gray-900 rounded-2xl shadow-[4px_4px_0px_0px_#111827] bg-[#1CA5EB] hover:bg-blue-400 flex items-center justify-center transition-all active:translate-x-[4px] active:translate-y-[4px] active:shadow-none shrink-0" title="Medical labs">
                     <i class="fas fa-graduation-cap text-xl text-white"></i>
                 </button>
                 
@@ -169,7 +187,7 @@
                 </button>
                 
                 <!-- NEW NATIVE APPS -->
-                <div class="w-10 h-1 border-t-4 border-gray-400 my-2 shrink-0"></div>
+                <div class="w-10 h-1 border-t-4 border-gray-400 shrink-0"></div>
 
                 <button onclick="createNewTab('atlashubic://word')" class="w-12 h-12 border-4 border-gray-900 rounded-2xl shadow-[4px_4px_0px_0px_#111827] bg-[#4ade80] hover:bg-green-400 flex items-center justify-center transition-all active:translate-x-[4px] active:translate-y-[4px] active:shadow-none shrink-0" title="Word Processor">
                     <i class="fas fa-file-word text-xl text-gray-900"></i>
@@ -181,6 +199,10 @@
                     <i class="fas fa-calendar-alt text-xl text-white"></i>
                 </button>
 
+                <button onclick="createNewTab('atlashubic://timer')" class="w-12 h-12 border-4 border-gray-900 rounded-2xl shadow-[4px_4px_0px_0px_#111827] bg-[#0d9488] hover:bg-teal-500 flex items-center justify-center transition-all active:translate-x-[4px] active:translate-y-[4px] active:shadow-none shrink-0" title="Study timer" aria-label="Study timer">
+                    <i class="fas fa-stopwatch text-xl text-white"></i>
+                </button>
+                
                 <!-- Profile / Dashboard Button -->
                 <div class="mt-auto shrink-0 pt-4">
                     <button onclick="openDashboard()" class="w-12 h-12 border-4 border-gray-900 rounded-2xl shadow-[4px_4px_0px_0px_#111827] bg-[#ff4757] hover:bg-red-400 flex items-center justify-center transition-all active:translate-x-[4px] active:translate-y-[4px] active:shadow-none" title="OS Dashboard & Profile">
@@ -193,28 +215,33 @@
             <div class="flex-1 relative overflow-hidden flex flex-col">
                 
                 <!-- Home Screen View -->
-                <div id="home-screen" class="absolute inset-0 z-20 flex flex-col items-center justify-center bg-[#1CA5EB] p-8 transition-opacity duration-500">
+                <div id="home-screen" class="absolute inset-0 z-20 flex flex-col items-center bg-[#1CA5EB] p-4 sm:p-8 overflow-y-auto transition-opacity duration-500">
                     
                     <!-- AtlasHub V2 Logo -->
-                    <div class="mb-10 text-center select-none flex flex-col items-center z-30">
-                        <div class="text-white font-black font-sans text-[5rem] sm:text-[7rem] md:text-[10rem] leading-none tracking-tighter transform hover:scale-105 transition-transform" style="-webkit-text-stroke: 4px #111827; text-shadow: 8px 8px 0px #111827;">
+                    <div class="mt-auto mb-8 text-center select-none flex flex-col items-center z-30">
+                        <div class="text-white font-black font-sans text-[3.5rem] sm:text-[6rem] md:text-[8rem] leading-none tracking-tighter transform hover:scale-105 transition-transform" style="-webkit-text-stroke: 4px #111827; text-shadow: 8px 8px 0px #111827;">
                             AtlasHub
                         </div>
-                        <div class="bg-[#ffc107] text-gray-900 font-black font-sans text-2xl md:text-3xl px-12 py-4 border-4 border-gray-900 rounded-full transform -rotate-2 mt-4 cursor-default" style="box-shadow: 0px 8px 0px 0px #e69100, 0px 12px 0px 0px #111827;">
+                        <button onclick="window.loadWebPage('atlashubic://labs')" class="bg-[#ffc107] hover:bg-yellow-300 text-gray-900 font-black font-sans whitespace-nowrap text-lg sm:text-xl md:text-2xl px-8 sm:px-10 py-3 border-4 border-gray-900 rounded-full transform -rotate-2 mt-4 active:translate-y-1 transition-transform" style="box-shadow: 0px 8px 0px 0px #e69100, 0px 12px 0px 0px #111827;">
                             START BROWSING
-                        </div>
+                        </button>
                     </div>
 
                     <!-- Central Search Bar -->
-                    <div class="relative w-full max-w-2xl mb-12 z-30">
+                    <div class="relative w-full max-w-2xl mb-8 z-40">
                          <div class="absolute inset-y-0 left-0 pl-6 flex items-center pointer-events-none z-10">
                              <i class="fas fa-magnifying-glass text-gray-900 text-xl"></i>
                          </div>
                          <input type="text" id="home-search-bar"
                              class="block w-full pl-16 pr-6 py-5 text-xl font-sans bg-white border-4 border-gray-900 text-gray-900 placeholder-gray-500 focus:outline-none rounded-2xl shadow-[8px_8px_0px_0px_#111827] focus:shadow-[4px_4px_0px_0px_#111827] focus:translate-x-1 focus:translate-y-1 transition-all"
-                             placeholder="Search AtlasHub index or enter URL..."
-                             autocomplete="off">
+                             placeholder="Search labs, e.g. projectile or blood"
+                             aria-label="Search labs or enter address" autocomplete="off">
+                         <div id="home-suggest" class="hidden absolute left-0 right-0 top-full mt-3 bg-white border-4 border-gray-900 rounded-2xl shadow-[8px_8px_0px_0px_#111827] z-50 max-h-72 overflow-y-auto"></div>
                     </div>
+
+                    <div id="home-tiles" class="w-full max-w-4xl flex flex-wrap justify-center gap-3 mb-6 z-30"></div>
+                    <div id="home-recent" class="w-full max-w-4xl mb-6 z-30"></div>
+                    <p class="mt-auto pt-4 text-sm text-gray-900 text-center">Simulations by <a class="underline font-bold" href="https://github.com/shree12345667/ClonMed" target="_blank" rel="noopener">Shree Kale</a>, MIT licence</p>
                 </div>
 
                 <!-- Word Processor Screen -->
@@ -243,7 +270,9 @@
                                 <button onclick="window.insertWordTable()" class="w-10 h-10 bg-[#1CA5EB] text-white border-2 border-gray-900 hover:bg-blue-500 font-bold shadow-[2px_2px_0_0_#111827] flex items-center justify-center ml-2" title="Insert Table"><i class="fas fa-table"></i></button>
                             </div>
                             
-                            <button onclick="window.downloadWordDoc()" class="ml-auto bg-[#ffc107] hover:bg-yellow-400 text-gray-900 border-4 border-gray-900 px-6 py-2 font-black shadow-[4px_4px_0_0_#111827] active:translate-y-1 active:translate-x-1 active:shadow-none transition-all uppercase flex items-center gap-2">
+                            <span id="word-saved" class="ml-auto text-sm text-gray-600" role="status"></span>
+                            <button onclick="window.newWordDoc()" class="border-4 border-gray-900 px-4 py-2 font-black hover:bg-gray-100">New</button>
+                            <button onclick="window.downloadWordDoc()" class=" bg-[#ffc107] hover:bg-yellow-400 text-gray-900 border-4 border-gray-900 px-6 py-2 font-black shadow-[4px_4px_0_0_#111827] active:translate-y-1 active:translate-x-1 active:shadow-none transition-all uppercase flex items-center gap-2">
                                 <i class="fas fa-download"></i> Download .DOC
                             </button>
                         </div>
@@ -410,6 +439,54 @@
                     </div>
                 </div>
 
+                <!-- Lab Library Screen -->
+                <div id="labs-screen" class="absolute inset-0 z-20 hidden flex-col bg-[#fff7ed] overflow-y-auto">
+                    <div class="sticky top-0 bg-[#fff7ed] border-b-4 border-gray-900 p-4 sm:px-6 flex flex-wrap gap-3 items-center z-10">
+                        <h2 class="font-black text-2xl mr-2">Lab library</h2>
+                        <input id="labs-filter" type="search" placeholder="Filter labs" aria-label="Filter labs" class="border-4 border-gray-900 px-4 py-2 flex-1 min-w-[180px] max-w-md focus:outline-none focus:bg-yellow-50">
+                        <div id="labs-cats" class="flex flex-wrap gap-2"></div>
+                        <span id="labs-count" class="text-sm font-bold text-gray-700" aria-live="polite"></span>
+                    </div>
+                    <div id="labs-grid" class="p-4 sm:p-6 grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"></div>
+                </div>
+
+                <!-- Study Timer Screen -->
+                <div id="timer-screen" class="absolute inset-0 z-20 hidden flex-col items-center justify-center bg-[#ccfbf1] p-6 overflow-y-auto">
+                    <div class="bg-white border-4 border-gray-900 shadow-[12px_12px_0_0_#111827] p-6 sm:p-10 text-center w-full max-w-xl">
+                        <h2 class="font-black text-2xl mb-6">Study timer</h2>
+                        <div id="timer-display" class="font-black font-mono text-6xl sm:text-8xl mb-6" role="timer">25:00</div>
+                        <div class="flex flex-wrap justify-center gap-3 mb-6">
+                            <button data-mins="25" class="timer-preset border-4 border-gray-900 px-4 py-2 font-bold hover:bg-yellow-100">25 min focus</button>
+                            <button data-mins="50" class="timer-preset border-4 border-gray-900 px-4 py-2 font-bold hover:bg-yellow-100">50 min focus</button>
+                            <button data-mins="5" class="timer-preset border-4 border-gray-900 px-4 py-2 font-bold hover:bg-yellow-100">5 min break</button>
+                        </div>
+                        <button id="timer-toggle" class="bg-[#ffc107] hover:bg-yellow-300 border-4 border-gray-900 px-10 py-3 font-black text-xl shadow-[4px_4px_0_0_#111827]">Start</button>
+                        <button id="timer-reset" class="ml-3 border-4 border-gray-900 px-6 py-3 font-black text-xl hover:bg-gray-100">Reset</button>
+                        <p class="mt-6 text-gray-700">It keeps running while you use other tabs, and beeps when the time is up.</p>
+                    </div>
+                </div>
+
+                <!-- Settings -->
+                <div id="settings-modal" class="absolute inset-0 z-50 hidden items-center justify-center bg-gray-900/60 p-4" role="dialog" aria-modal="true" aria-label="Settings">
+                    <div class="bg-white border-4 border-gray-900 shadow-[10px_10px_0_0_#111827] p-6 w-full max-w-lg max-h-full overflow-y-auto">
+                        <div class="flex justify-between items-center mb-6">
+                            <h2 class="font-black text-2xl">Settings</h2>
+                            <button onclick="window.closeSettings()" aria-label="Close settings" class="w-10 h-10 bg-red-500 text-white border-2 border-gray-900"><i class="fas fa-times"></i></button>
+                        </div>
+                        <p class="font-bold mb-2">Home screen colour</p>
+                        <div id="wallpapers" class="flex flex-wrap gap-3 mb-6"></div>
+                        <label class="flex items-center gap-3 font-bold mb-4"><input id="set-restore" type="checkbox" class="w-5 h-5"> Reopen my tabs next time</label>
+                        <label class="flex items-center gap-3 font-bold mb-6">Receipt currency
+                            <select id="set-currency" class="border-2 border-gray-900 p-2"><option>₹</option><option>$</option><option>€</option><option>£</option></select>
+                        </label>
+                        <p class="font-bold mb-2">Keyboard shortcuts</p>
+                        <ul class="mb-6 text-gray-800 space-y-1">
+                            <li><b>/</b> search</li><li><b>Alt+T</b> new tab</li><li><b>Alt+W</b> close tab</li><li><b>Alt+1</b> to <b>Alt+9</b> switch tab</li>
+                        </ul>
+                        <button onclick="window.clearLocalData()" class="border-4 border-gray-900 bg-red-100 hover:bg-red-200 px-4 py-2 font-bold">Clear history, favourites and drafts on this device</button>
+                    </div>
+                </div>
+
                 <!-- Iframe Container for Tabs -->
                 <div id="iframe-container" class="w-full h-full relative z-10">
                     <!-- Tab Iframes are injected dynamically here -->
@@ -521,31 +598,12 @@
                                 <div class="bg-[#ffc107] rounded-[2.5rem] shadow-[0_12px_0_0_#d39e00] p-8 text-center relative overflow-hidden transform hover:-translate-y-1 transition-transform border-4 border-[#ffcd38]">
                                     <i class="fas fa-fire absolute -right-4 -top-4 text-[12rem] text-white opacity-40 group-hover:scale-110 transition-transform"></i>
                                     <h4 class="font-black text-orange-900 text-xl tracking-widest relative z-10 uppercase mb-2 inline-block bg-white/30 px-4 py-1 rounded-full backdrop-blur-sm">Active Streak</h4>
-                                    <div class="text-[6rem] leading-none font-black text-white relative z-10 my-2" style="text-shadow: 4px 4px 0px rgba(0,0,0,0.1);">12</div>
-                                    <div class="font-black text-orange-900 mt-2 text-lg relative z-10 uppercase tracking-widest">Days Logged</div>
+                                    <div class="text-[6rem] leading-none font-black text-white relative z-10 my-2" id="dash-streak" style="text-shadow: 4px 4px 0px rgba(0,0,0,0.1);">0</div>
+                                    <div class="font-black text-orange-900 mt-2 text-lg relative z-10 uppercase tracking-widest">Days in a row</div>
                                 </div>
                                 <div class="bg-white rounded-[2.5rem] shadow-[0_12px_0_0_#0d86c4] p-8 flex-1 flex flex-col border-4 border-[#0d86c4]">
-                                    <div class="text-[#1CA5EB] font-black tracking-widest uppercase text-xl mb-8 flex items-center border-b-2 border-blue-100 pb-4"><i class="fas fa-chart-pie mr-3 text-2xl"></i> Telemetry Data</div>
-                                    <div class="space-y-8 font-bold flex-1 flex flex-col justify-center">
-                                        <div class="group">
-                                            <div class="flex justify-between mb-3 text-gray-700">
-                                                <span class="text-lg"><i class="fas fa-microscope mr-2 text-blue-500 text-xl"></i> Clinical Labs</span><span class="text-blue-600 bg-blue-100 px-3 py-1 rounded-lg border border-blue-200 shadow-sm">45h</span>
-                                            </div>
-                                            <div class="h-5 w-full bg-gray-100 rounded-full overflow-hidden border-2 border-gray-200 shadow-inner"><div class="h-full bg-blue-500 w-[75%] rounded-full shadow-[inset_0_-3px_0_0_rgba(0,0,0,0.2)]"></div></div>
-                                        </div>
-                                        <div class="group">
-                                            <div class="flex justify-between mb-3 text-gray-700">
-                                                <span class="text-lg"><i class="fas fa-gamepad mr-2 text-yellow-500 text-xl"></i> Native Apps</span><span class="text-yellow-600 bg-yellow-100 px-3 py-1 rounded-lg border border-yellow-200 shadow-sm">12h</span>
-                                            </div>
-                                            <div class="h-5 w-full bg-gray-100 rounded-full overflow-hidden border-2 border-gray-200 shadow-inner"><div class="h-full bg-[#ffc107] w-[30%] rounded-full shadow-[inset_0_-3px_0_0_rgba(0,0,0,0.2)]"></div></div>
-                                        </div>
-                                        <div class="group">
-                                            <div class="flex justify-between mb-3 text-gray-700">
-                                                <span class="text-lg"><i class="fas fa-spider mr-2 text-green-500 text-xl"></i> Deep Indexer</span><span class="text-green-600 bg-green-100 px-3 py-1 rounded-lg border border-green-200 shadow-sm">8h</span>
-                                            </div>
-                                            <div class="h-5 w-full bg-gray-100 rounded-full overflow-hidden border-2 border-gray-200 shadow-inner"><div class="h-full bg-green-500 w-[20%] rounded-full shadow-[inset_0_-3px_0_0_rgba(0,0,0,0.2)]"></div></div>
-                                        </div>
-                                    </div>
+                                    <div class="text-[#1CA5EB] font-black tracking-widest uppercase text-xl mb-8 flex items-center border-b-2 border-blue-100 pb-4"><i class="fas fa-chart-pie mr-3 text-2xl"></i> Labs Opened</div>
+                                    <div id="dash-bars" class="space-y-8 font-bold flex-1 flex flex-col justify-center"></div>
                                 </div>
                             </div>
 
@@ -555,20 +613,7 @@
                                     <span><i class="fas fa-clock mr-3 text-2xl"></i> Timetable</span>
                                     <button onclick="window.createNewTab('atlashubic://timetable'); window.closeDashboard();" class="bg-white text-[#1CA5EB] border-4 border-[#1CA5EB] w-12 h-12 flex items-center justify-center hover:bg-[#ffc107] hover:border-[#ffc107] hover:text-gray-900 transition-colors shadow-[0_4px_0_0_#0d86c4] active:translate-y-1 active:shadow-none rounded-2xl text-xl"><i class="fas fa-expand-arrows-alt"></i></button>
                                 </div>
-                                <div class="flex-1 overflow-y-auto p-6 space-y-4 bg-blue-50/50">
-                                    <div class="bg-white border-2 border-gray-200 p-5 rounded-2xl shadow-sm flex gap-4 items-center group cursor-pointer hover:border-blue-300 transition-colors">
-                                        <div class="bg-[#1CA5EB] text-white font-mono font-black px-4 py-3 rounded-xl text-lg shadow-[0_4px_0_0_#0d86c4]">08:00</div>
-                                        <div class="font-black text-xl flex-1 text-gray-700">Neurology Lab</div>
-                                    </div>
-                                    <div class="bg-[#ffc107] border-2 border-yellow-400 p-5 rounded-2xl shadow-sm flex gap-4 items-center group cursor-pointer hover:border-yellow-500 transition-colors">
-                                        <div class="bg-white text-orange-600 font-mono font-black px-4 py-3 rounded-xl text-lg shadow-[0_4px_0_0_#d39e00]">10:30</div>
-                                        <div class="font-black text-xl flex-1 text-orange-900">Word Processing</div>
-                                    </div>
-                                    <div class="bg-white border-2 border-gray-200 p-5 rounded-2xl shadow-sm flex gap-4 items-center group cursor-pointer hover:border-blue-300 transition-colors">
-                                        <div class="bg-[#1CA5EB] text-white font-mono font-black px-4 py-3 rounded-xl text-lg shadow-[0_4px_0_0_#0d86c4]">13:00</div>
-                                        <div class="font-black text-xl flex-1 text-gray-700">Receipt Gen</div>
-                                    </div>
-                                </div>
+                                <div id="dash-timetable" class="flex-1 overflow-y-auto p-6 space-y-4 bg-blue-50/50"></div>
                             </div>
                         </div>
                     </div>
@@ -578,6 +623,6 @@
         </main>
     </div>
 
-    <script type="module" src="os.js"></script>
+    <script type="module" src="os-ui.js"></script>
 </body>
 </html>
