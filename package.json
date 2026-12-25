@@ -1,0 +1,35 @@
+{
+  "name": "atlashub",
+  "version": "3.1.0",
+  "description": "AtlasHub - educational and productivity platform with interactive learning modules, simulations, and a lab recommendation server",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "check": "node --check server.js",
+    "dev": "node server.js",
+    "railway:login": "railway login",
+    "railway:init": "railway init",
+    "railway:deploy": "railway up",
+    "railway:logs": "railway logs"
+  },
+  "keywords": [
+    "education",
+    "learning",
+    "simulation",
+    "mcp",
+    "productivity",
+    "tools"
+  ],
+  "author": "AtlasHub",
+  "license": "MIT",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.0.0",
+    "cors": "^2.8.5",
+    "express": "^4.19.2",
+    "ws": "^8.16.0",
+    "zod": "^4.3.6"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
