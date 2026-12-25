@@ -1,0 +1,8 @@
+# Vercel serves the static site only; the MCP server runs on Render or Railway.
+server.js
+cli.js
+man.json
+package.json
+package-lock.json
+netlify
+scripts
