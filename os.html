@@ -1,0 +1,1299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AtlasHub OS</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        /* Minimalist Scrollbar */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #e2e8f0; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: #cbd5e1; }
+
+        /* Custom Animations */
+        @keyframes pulse-glow {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(59, 130, 246, 0); }
+            50% { box-shadow: 0 0 10px 0 rgba(59, 130, 246, 0.2); }
+        }
+
+        @keyframes load-bar {
+            0% { width: 0%; opacity: 1; }
+            50% { width: 70%; opacity: 1; }
+            100% { width: 100%; opacity: 0; }
+        }
+
+        .anim-focus:focus-within {
+            animation: pulse-glow 2s infinite;
+        }
+
+        .loading-active {
+            animation: load-bar 1.5s ease-out forwards;
+        }
+
+        /* Neo-Brutalist Styles */
+        .brutal-box {
+            border: 3px solid #111827;
+            box-shadow: 6px 6px 0px 0px #111827;
+            transition: all 0.15s ease;
+            border-radius: 0;
+        }
+        .brutal-box:focus-within, .brutal-box:active {
+            box-shadow: 2px 2px 0px 0px #111827;
+            transform: translate(4px, 4px);
+        }
+        .brutal-btn {
+            border: 2px solid transparent;
+            transition: all 0.15s ease;
+            border-radius: 0;
+        }
+        .brutal-btn:hover {
+            border: 2px solid #111827;
+            box-shadow: 4px 4px 0px 0px #111827;
+            transform: translate(-2px, -2px);
+        }
+
+        /* Crawler Terminal Text Effect */
+        .typing-cursor::after {
+            content: '█';
+            animation: blink 1s step-start infinite;
+            color: #3b82f6;
+            margin-left: 4px;
+        }
+        @keyframes blink { 50% { opacity: 0; } }
+
+        /* Glassmorphism overlays */
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+        }
+
+        /* Hide scrollbar for tabs */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        /* Editable Areas */
+        [contenteditable]:empty:before {
+            content: attr(placeholder);
+            color: #9ca3af;
+            cursor: text;
+        }
+    </style>
+<script src="atlas.js" defer></script>
+</head>
+<body class="bg-gray-300 h-screen w-screen overflow-hidden flex items-center justify-center p-2 sm:p-6 font-mono">
+
+    <!-- OS Window Container -->
+    <div class="bg-white w-full h-full max-w-[1600px] flex flex-col overflow-hidden border-4 border-gray-900 shadow-[12px_12px_0_0_rgba(17,24,39,1)] transition-all duration-500 relative">
+        
+        <!-- Loading Bar -->
+        <div id="loading-bar" class="absolute top-0 left-0 h-1.5 bg-blue-600 w-0 z-50"></div>
+
+        <!-- Top Window Bar with Tabs -->
+        <div class="bg-gray-200 px-3 pt-2 flex items-end gap-2 border-b-4 border-gray-900 z-40 relative">
+            <!-- Window Controls -->
+            <div class="flex gap-2 mb-2.5 mr-2">
+                <div class="w-4 h-4 bg-red-500 border-2 border-gray-900 hover:bg-red-600 cursor-pointer transition-colors"></div>
+                <div class="w-4 h-4 bg-yellow-400 border-2 border-gray-900 hover:bg-yellow-500 cursor-pointer transition-colors"></div>
+                <div class="w-4 h-4 bg-green-500 border-2 border-gray-900 hover:bg-green-600 cursor-pointer transition-colors"></div>
+            </div>
+            
+            <!-- Tabs Container -->
+            <div id="tabs-container" class="flex-1 flex overflow-x-auto no-scrollbar gap-1 items-end h-10">
+                <!-- Tabs injected dynamically via JS -->
+            </div>
+
+            <!-- Add Tab Button -->
+            <button onclick="createNewTab()" title="New Tab (Ctrl+T)" class="mb-1.5 p-1.5 bg-white text-gray-800 brutal-btn flex items-center justify-center">
+                <i class="fas fa-plus text-sm"></i>
+            </button>
+        </div>
+
+        <!-- Browser Toolbar -->
+        <header class="bg-white border-b-4 border-gray-900 px-4 py-3 flex items-center gap-4 z-30 relative">
+            
+            <!-- Navigation Actions -->
+            <div class="flex gap-3 text-gray-800">
+                <button onclick="goBack()" class="bg-gray-100 p-2 brutal-btn"><i class="fas fa-chevron-left text-sm"></i></button>
+                <button onclick="goForward()" class="bg-gray-100 p-2 brutal-btn"><i class="fas fa-chevron-right text-sm"></i></button>
+                <button onclick="reloadPage()" class="bg-gray-100 p-2 brutal-btn"><i class="fas fa-rotate-right text-sm"></i></button>
+                <button onclick="goHome()" class="bg-gray-100 p-2 brutal-btn"><i class="fas fa-house text-sm"></i></button>
+            </div>
+
+            <!-- Omnibox (Address Bar & Crawler) -->
+            <div class="flex-1 max-w-3xl mx-auto relative group">
+                <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none z-10">
+                    <img src="https://res.cloudinary.com/ds93qby5a/image/upload/v1777557271/3e89a999-c62a-4c1e-972c-d67b0db24048_agmy1w.png" alt="AtlasHub" class="h-5 w-5 object-contain grayscale">
+                </div>
+                <input type="text" id="address-bar" 
+                    class="block w-full pl-12 pr-10 py-2.5 font-sans brutal-box bg-white text-gray-900 placeholder-gray-500 focus:outline-none focus:bg-gray-50 sm:text-base" 
+                    placeholder="Search the web or enter URL..."
+                    value="">
+                <div class="absolute inset-y-0 right-0 pr-4 flex items-center z-10">
+                    <i class="fas fa-magnifying-glass text-gray-900 text-sm"></i>
+                </div>
+            </div>
+
+            <!-- Right side tools -->
+            <div class="flex gap-3 text-gray-800 ml-auto items-center">
+                <button class="bg-gray-100 p-2 brutal-btn" title="AtlasHub Network Status"><i class="fas fa-network-wired text-sm"></i></button>
+                <button class="bg-gray-100 p-2 brutal-btn" title="Settings"><i class="fas fa-gear text-sm"></i></button>
+                
+                <!-- Toolbar Profile Picture -->
+                <div id="toolbar-profile-container" class="hidden ml-2 cursor-pointer hover:scale-110 transition-transform active:scale-95" onclick="openDashboard()" title="Open System Dashboard">
+                    <img id="toolbar-pfp" src="https://api.dicebear.com/7.x/bottts/svg?seed=atlashubic" class="w-10 h-10 rounded-full border-2 border-gray-900 shadow-[2px_2px_0_0_rgba(17,24,39,1)] object-cover bg-white">
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Workspace -->
+        <main class="flex-1 relative bg-white flex flex-row overflow-hidden font-sans">
+            
+            <!-- Side Navigation Bar -->
+            <aside class="w-20 border-r-4 border-gray-900 bg-gray-200 flex flex-col items-center py-6 gap-6 z-40 shrink-0 overflow-y-auto no-scrollbar">
+                <button onclick="createNewTab('medicof all.html')" class="w-12 h-12 border-4 border-gray-900 rounded-2xl shadow-[4px_4px_0px_0px_#111827] bg-[#1CA5EB] hover:bg-blue-400 flex items-center justify-center transition-all active:translate-x-[4px] active:translate-y-[4px] active:shadow-none shrink-0" title="Educational Tools">
+                    <i class="fas fa-graduation-cap text-xl text-white"></i>
+                </button>
+                
+                <!-- NEW GOOGLE BUTTON -->
+                <button onclick="createNewTab('atlashubic://google')" class="w-12 h-12 border-4 border-gray-900 rounded-2xl shadow-[4px_4px_0px_0px_#111827] bg-white hover:bg-gray-100 flex items-center justify-center transition-all active:translate-x-[4px] active:translate-y-[4px] active:shadow-none shrink-0" title="Google Search">
+                    <i class="fab fa-google text-2xl text-[#4285F4]"></i>
+                </button>
+                
+                <!-- NEW NATIVE APPS -->
+                <div class="w-10 h-1 border-t-4 border-gray-400 my-2 shrink-0"></div>
+
+                <button onclick="createNewTab('atlashubic://word')" class="w-12 h-12 border-4 border-gray-900 rounded-2xl shadow-[4px_4px_0px_0px_#111827] bg-[#4ade80] hover:bg-green-400 flex items-center justify-center transition-all active:translate-x-[4px] active:translate-y-[4px] active:shadow-none shrink-0" title="Word Processor">
+                    <i class="fas fa-file-word text-xl text-gray-900"></i>
+                </button>
+                <button onclick="createNewTab('atlashubic://receipt')" class="w-12 h-12 border-4 border-gray-900 rounded-2xl shadow-[4px_4px_0px_0px_#111827] bg-[#f472b6] hover:bg-pink-400 flex items-center justify-center transition-all active:translate-x-[4px] active:translate-y-[4px] active:shadow-none shrink-0" title="Receipt Maker">
+                    <i class="fas fa-file-invoice-dollar text-xl text-white"></i>
+                </button>
+                <button onclick="createNewTab('atlashubic://timetable')" class="w-12 h-12 border-4 border-gray-900 rounded-2xl shadow-[4px_4px_0px_0px_#111827] bg-[#a78bfa] hover:bg-purple-400 flex items-center justify-center transition-all active:translate-x-[4px] active:translate-y-[4px] active:shadow-none shrink-0" title="Timetable Maker">
+                    <i class="fas fa-calendar-alt text-xl text-white"></i>
+                </button>
+
+                <!-- Profile / Dashboard Button -->
+                <div class="mt-auto shrink-0 pt-4">
+                    <button onclick="openDashboard()" class="w-12 h-12 border-4 border-gray-900 rounded-2xl shadow-[4px_4px_0px_0px_#111827] bg-[#ff4757] hover:bg-red-400 flex items-center justify-center transition-all active:translate-x-[4px] active:translate-y-[4px] active:shadow-none" title="OS Dashboard & Profile">
+                        <i class="fas fa-user-astronaut text-xl text-white"></i>
+                    </button>
+                </div>
+            </aside>
+
+            <!-- Content Area -->
+            <div class="flex-1 relative overflow-hidden flex flex-col">
+                
+                <!-- Home Screen View -->
+                <div id="home-screen" class="absolute inset-0 z-20 flex flex-col items-center justify-center bg-[#1CA5EB] p-8 transition-opacity duration-500">
+                    
+                    <!-- AtlasHub V2 Logo -->
+                    <div class="mb-10 text-center select-none flex flex-col items-center z-30">
+                        <div class="text-white font-black font-sans text-[5rem] sm:text-[7rem] md:text-[10rem] leading-none tracking-tighter transform hover:scale-105 transition-transform" style="-webkit-text-stroke: 4px #111827; text-shadow: 8px 8px 0px #111827;">
+                            AtlasHub
+                        </div>
+                        <div class="bg-[#ffc107] text-gray-900 font-black font-sans text-2xl md:text-3xl px-12 py-4 border-4 border-gray-900 rounded-full transform -rotate-2 mt-4 cursor-default" style="box-shadow: 0px 8px 0px 0px #e69100, 0px 12px 0px 0px #111827;">
+                            START BROWSING
+                        </div>
+                    </div>
+
+                    <!-- Central Search Bar -->
+                    <div class="relative w-full max-w-2xl mb-12 z-30">
+                         <div class="absolute inset-y-0 left-0 pl-6 flex items-center pointer-events-none z-10">
+                             <i class="fas fa-magnifying-glass text-gray-900 text-xl"></i>
+                         </div>
+                         <input type="text" id="home-search-bar"
+                             class="block w-full pl-16 pr-6 py-5 text-xl font-sans bg-white border-4 border-gray-900 text-gray-900 placeholder-gray-500 focus:outline-none rounded-2xl shadow-[8px_8px_0px_0px_#111827] focus:shadow-[4px_4px_0px_0px_#111827] focus:translate-x-1 focus:translate-y-1 transition-all"
+                             placeholder="Search AtlasHub index or enter URL..."
+                             autocomplete="off">
+                    </div>
+                </div>
+
+                <!-- Word Processor Screen -->
+                <div id="word-screen" class="absolute inset-0 z-20 hidden flex-col bg-gray-100 p-6 overflow-y-auto">
+                    <div class="max-w-5xl mx-auto w-full flex-1 flex flex-col h-full gap-4">
+                        <div class="bg-white border-4 border-gray-900 p-3 shadow-[6px_6px_0_0_#111827] flex flex-wrap gap-3 items-center shrink-0">
+                            <div class="bg-green-400 border-4 border-gray-900 px-4 py-2 font-black uppercase text-gray-900 shadow-[2px_2px_0_0_#111827] mr-4"><i class="fas fa-file-word mr-2"></i> Word Pro</div>
+                            
+                            <select id="font-select" onchange="document.execCommand('fontName', false, this.value)" class="p-2 border-2 border-gray-900 font-bold focus:outline-none focus:bg-green-100">
+                                <option value="Arial">Arial</option>
+                                <option value="Courier New">Courier New</option>
+                                <option value="Times New Roman">Times New Roman</option>
+                                <option value="Georgia">Georgia</option>
+                                <option value="Verdana">Verdana</option>
+                            </select>
+                            
+                            <div class="flex gap-1 border-x-2 border-gray-300 px-3">
+                                <button onclick="document.execCommand('bold',false,null)" class="w-10 h-10 bg-gray-100 border-2 border-gray-900 hover:bg-gray-300 font-bold shadow-sm flex items-center justify-center"><i class="fas fa-bold"></i></button>
+                                <button onclick="document.execCommand('italic',false,null)" class="w-10 h-10 bg-gray-100 border-2 border-gray-900 hover:bg-gray-300 font-bold shadow-sm flex items-center justify-center"><i class="fas fa-italic"></i></button>
+                                <button onclick="document.execCommand('underline',false,null)" class="w-10 h-10 bg-gray-100 border-2 border-gray-900 hover:bg-gray-300 font-bold shadow-sm flex items-center justify-center"><i class="fas fa-underline"></i></button>
+                            </div>
+                            
+                            <div class="flex gap-1 pr-3">
+                                <button onclick="document.execCommand('insertOrderedList',false,null)" class="w-10 h-10 bg-gray-100 border-2 border-gray-900 hover:bg-gray-300 font-bold shadow-sm flex items-center justify-center" title="Numbered List"><i class="fas fa-list-ol"></i></button>
+                                <button onclick="document.execCommand('insertUnorderedList',false,null)" class="w-10 h-10 bg-gray-100 border-2 border-gray-900 hover:bg-gray-300 font-bold shadow-sm flex items-center justify-center" title="Bullet List"><i class="fas fa-list-ul"></i></button>
+                                <button onclick="window.insertWordTable()" class="w-10 h-10 bg-[#1CA5EB] text-white border-2 border-gray-900 hover:bg-blue-500 font-bold shadow-[2px_2px_0_0_#111827] flex items-center justify-center ml-2" title="Insert Table"><i class="fas fa-table"></i></button>
+                            </div>
+                            
+                            <button onclick="window.downloadWordDoc()" class="ml-auto bg-[#ffc107] hover:bg-yellow-400 text-gray-900 border-4 border-gray-900 px-6 py-2 font-black shadow-[4px_4px_0_0_#111827] active:translate-y-1 active:translate-x-1 active:shadow-none transition-all uppercase flex items-center gap-2">
+                                <i class="fas fa-download"></i> Download .DOC
+                            </button>
+                        </div>
+                        
+                        <div id="word-editor" contenteditable="true" placeholder="Start typing your document here..." class="flex-1 bg-white border-4 border-gray-900 shadow-[8px_8px_0_0_#111827] p-10 focus:outline-none overflow-y-auto text-lg"></div>
+                    </div>
+                </div>
+
+                <!-- Receipt / Invoice Maker Screen -->
+                <div id="receipt-screen" class="absolute inset-0 z-20 hidden flex-col bg-yellow-50 p-6 overflow-y-auto">
+                    <div class="max-w-4xl mx-auto w-full mb-6 flex justify-between items-center no-print">
+                        <div class="bg-pink-400 border-4 border-gray-900 px-6 py-3 font-black uppercase text-white shadow-[4px_4px_0_0_#111827] text-xl"><i class="fas fa-file-invoice-dollar mr-2"></i> Receipt Maker</div>
+                        <button onclick="window.printAppArea('receipt-content')" class="bg-[#1CA5EB] hover:bg-blue-500 text-white border-4 border-gray-900 px-8 py-3 font-black shadow-[4px_4px_0_0_#111827] active:translate-y-1 active:translate-x-1 active:shadow-none transition-all uppercase flex items-center gap-2 text-xl">
+                            <i class="fas fa-print"></i> Export to PDF
+                        </button>
+                    </div>
+
+                    <!-- Printable Receipt Area -->
+                    <div id="receipt-content" class="max-w-4xl mx-auto w-full bg-white border-4 border-gray-900 shadow-[12px_12px_0_0_#111827] p-12 min-h-[800px] flex flex-col">
+                        <div class="flex justify-between items-start border-b-4 border-gray-900 pb-8 mb-8">
+                            <div class="flex flex-col gap-2 w-1/2">
+                                <div class="font-black text-xs text-gray-400 uppercase no-print mb-1">Company Logo URL (Optional)</div>
+                                <input type="text" oninput="window.updateReceiptLogo(this.value)" placeholder="https://logo-url.com/img.png" class="w-full text-sm border-b-2 border-dashed border-gray-300 focus:border-blue-500 outline-none p-1 no-print">
+                                <img id="receipt-logo" src="" class="max-h-24 object-contain mt-2 hidden">
+                                
+                                <input type="text" value="ATLASHUB CORP." class="font-black text-4xl text-gray-900 mt-4 border-none outline-none w-full bg-transparent hover:bg-yellow-50 focus:bg-yellow-100 transition-colors placeholder-gray-300" placeholder="Business Name">
+                                <textarea class="text-gray-600 border-none outline-none w-full resize-none bg-transparent hover:bg-yellow-50 focus:bg-yellow-100 mt-2 h-20" placeholder="Business Address&#10;City, State, Zip&#10;Phone / Email"></textarea>
+                            </div>
+                            <div class="flex flex-col items-end w-1/3">
+                                <div class="text-6xl font-black text-gray-200 uppercase tracking-tighter mb-4">INVOICE</div>
+                                <div class="flex gap-2 items-center w-full justify-end">
+                                    <span class="font-bold text-gray-500 uppercase">DATE:</span>
+                                    <input type="date" class="font-bold text-gray-900 outline-none border-b-2 border-gray-200 focus:border-gray-900">
+                                </div>
+                                <div class="flex gap-2 items-center w-full justify-end mt-2">
+                                    <span class="font-bold text-gray-500 uppercase">INV #:</span>
+                                    <input type="text" value="INV-0001" class="font-bold text-gray-900 outline-none border-b-2 border-gray-200 focus:border-gray-900 text-right w-24">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mb-8">
+                            <div class="font-black text-gray-900 uppercase bg-gray-100 p-2 border-2 border-gray-900 inline-block mb-3">BILL TO:</div>
+                            <textarea class="text-gray-800 border-2 border-dashed border-gray-300 outline-none w-full max-w-sm resize-none bg-transparent hover:bg-yellow-50 focus:bg-yellow-100 p-3 h-24 font-bold" placeholder="Recipient Name&#10;Company Name&#10;Address"></textarea>
+                        </div>
+
+                        <table class="w-full border-collapse border-4 border-gray-900 mb-6 text-left">
+                            <thead>
+                                <tr class="bg-gray-900 text-white font-black uppercase tracking-wider">
+                                    <th class="p-4 border-r-4 border-gray-900 w-1/2">Item Description</th>
+                                    <th class="p-4 border-r-4 border-gray-900 text-center w-16">Qty</th>
+                                    <th class="p-4 border-r-4 border-gray-900 text-right w-32">Price</th>
+                                    <th class="p-4 border-r-4 border-gray-900 text-right w-32">Total</th>
+                                    <th class="p-4 text-center w-12 no-print bg-red-500"><i class="fas fa-cog"></i></th>
+                                </tr>
+                            </thead>
+                            <tbody id="receipt-items-body" class="font-bold text-gray-800">
+                                <!-- Items injected via JS -->
+                            </tbody>
+                        </table>
+                        
+                        <div class="flex justify-between items-start mt-2">
+                            <button onclick="window.addReceiptItem()" class="bg-[#4ade80] hover:bg-green-500 text-gray-900 border-4 border-gray-900 px-4 py-2 font-black shadow-[4px_4px_0_0_#111827] active:translate-y-1 active:translate-x-1 active:shadow-none transition-all uppercase flex items-center gap-2 no-print">
+                                <i class="fas fa-plus"></i> Add Item
+                            </button>
+                            
+                            <div class="w-1/3 ml-auto border-4 border-gray-900 bg-gray-50">
+                                <div class="flex justify-between p-4 border-b-2 border-gray-300">
+                                    <span class="font-bold text-gray-500 uppercase">Subtotal</span>
+                                    <span class="font-bold text-gray-900" id="receipt-subtotal">$0.00</span>
+                                </div>
+                                <div class="flex justify-between p-4 bg-gray-900 text-white">
+                                    <span class="font-black uppercase text-xl">Total Due</span>
+                                    <span class="font-black text-xl" id="receipt-grand-total">$0.00</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mt-auto pt-16 flex justify-between items-end">
+                            <div class="w-1/2">
+                                <p class="font-bold text-gray-500 text-sm mb-2 uppercase">Authorized Signature</p>
+                                <div class="relative w-full max-w-[300px]">
+                                    <canvas id="sign-canvas" width="300" height="100" class="border-b-4 border-gray-900 bg-gray-50 cursor-crosshair shadow-inner"></canvas>
+                                    <button onclick="window.clearSignature()" class="absolute top-2 right-2 bg-gray-200 text-gray-600 hover:bg-red-500 hover:text-white w-6 h-6 rounded-full flex items-center justify-center no-print transition-colors"><i class="fas fa-eraser text-xs"></i></button>
+                                </div>
+                            </div>
+                            <div class="text-right text-gray-400 font-bold text-sm">
+                                Generated by AtlasHub OS Ecosystem
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Timetable Maker Screen -->
+                <div id="timetable-screen" class="absolute inset-0 z-20 hidden flex-col bg-blue-50 p-6 overflow-y-auto">
+                    <div class="max-w-6xl mx-auto w-full mb-6 flex justify-between items-center no-print">
+                        <div class="bg-[#a78bfa] border-4 border-gray-900 px-6 py-3 font-black uppercase text-white shadow-[4px_4px_0_0_#111827] text-xl"><i class="fas fa-calendar-alt mr-2"></i> Timetable Maker</div>
+                        
+                        <div class="flex gap-4">
+                            <button onclick="window.addTimetableRow()" class="bg-[#ffc107] hover:bg-yellow-400 text-gray-900 border-4 border-gray-900 px-6 py-3 font-black shadow-[4px_4px_0_0_#111827] active:translate-y-1 active:translate-x-1 active:shadow-none transition-all uppercase flex items-center gap-2">
+                                <i class="fas fa-plus"></i> Add Row
+                            </button>
+                            <button onclick="window.printAppArea('timetable-content')" class="bg-green-500 hover:bg-green-600 text-white border-4 border-gray-900 px-8 py-3 font-black shadow-[4px_4px_0_0_#111827] active:translate-y-1 active:translate-x-1 active:shadow-none transition-all uppercase flex items-center gap-2 text-xl">
+                                <i class="fas fa-download"></i> Save / Print PDF
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="timetable-content" class="max-w-6xl mx-auto w-full bg-white border-4 border-gray-900 shadow-[12px_12px_0_0_#111827] p-8">
+                        <input type="text" value="WEEKLY SCHEDULE" class="font-black text-4xl text-gray-900 mb-8 border-none outline-none w-full bg-transparent text-center uppercase tracking-widest hover:bg-blue-50 focus:bg-blue-100 transition-colors">
+                        
+                        <table class="w-full border-collapse border-4 border-gray-900 text-center table-fixed">
+                            <thead>
+                                <tr class="bg-gray-900 text-white font-black uppercase tracking-wider text-lg">
+                                    <th class="p-4 border-r-4 border-b-4 border-gray-900 w-32 bg-[#1CA5EB]">Time</th>
+                                    <th class="p-4 border-r-4 border-b-4 border-gray-900">Monday</th>
+                                    <th class="p-4 border-r-4 border-b-4 border-gray-900">Tuesday</th>
+                                    <th class="p-4 border-r-4 border-b-4 border-gray-900">Wednesday</th>
+                                    <th class="p-4 border-r-4 border-b-4 border-gray-900">Thursday</th>
+                                    <th class="p-4 border-b-4 border-gray-900">Friday</th>
+                                    <th class="w-12 border-b-4 border-gray-900 bg-red-500 no-print"></th>
+                                </tr>
+                            </thead>
+                            <tbody id="timetable-body" class="font-bold text-gray-800">
+                                <!-- Rows injected via JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Google Search Screen (Native) -->
+                <div id="google-screen" class="absolute inset-0 z-20 hidden flex-col items-center justify-center bg-white p-8">
+                    <div class="max-w-3xl w-full flex flex-col items-center">
+                        <div class="text-[5rem] font-black tracking-tighter mb-8 flex items-center gap-1 select-none">
+                            <span class="text-[#4285F4]">G</span>
+                            <span class="text-[#EA4335]">o</span>
+                            <span class="text-[#FBBC05]">o</span>
+                            <span class="text-[#4285F4]">g</span>
+                            <span class="text-[#34A853]">l</span>
+                            <span class="text-[#EA4335]">e</span>
+                        </div>
+                        
+                        <div class="relative w-full max-w-2xl mb-8 z-30">
+                             <div class="absolute inset-y-0 left-0 pl-6 flex items-center pointer-events-none z-10">
+                                 <i class="fas fa-search text-gray-400 text-xl"></i>
+                             </div>
+                             <input type="text" id="google-internal-search"
+                                 class="block w-full pl-14 pr-6 py-4 text-lg font-sans bg-white border-4 border-gray-900 text-gray-900 focus:outline-none rounded-full shadow-[6px_6px_0px_0px_#111827] focus:shadow-[2px_2px_0px_0px_#111827] focus:translate-x-1 focus:translate-y-1 transition-all"
+                                 placeholder="Search Google..."
+                                 autocomplete="off"
+                                 onkeypress="if(event.key === 'Enter') window.executeGoogleSearch()">
+                             <div class="absolute inset-y-0 right-0 pr-6 flex items-center z-10 cursor-pointer" onclick="window.executeGoogleSearch()">
+                                 <i class="fas fa-arrow-right text-[#4285F4] text-xl hover:scale-110 transition-transform"></i>
+                             </div>
+                        </div>
+
+                        <div class="bg-yellow-50 border-l-4 border-yellow-400 p-4 max-w-2xl w-full flex items-start gap-3">
+                            <i class="fas fa-shield-alt text-yellow-600 mt-1"></i>
+                            <div>
+                                <h4 class="font-bold text-gray-800 text-sm">Security Notice</h4>
+                                <p class="text-xs text-gray-600">Google blocks embedding its website inside custom tabs (X-Frame-Options). For your security, searching here acts as a launcher and securely opens results in an external tab.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Iframe Container for Tabs -->
+                <div id="iframe-container" class="w-full h-full relative z-10">
+                    <!-- Tab Iframes are injected dynamically here -->
+                </div>
+
+                <!-- Crawler Search Results Overlay -->
+                <div id="search-overlay" class="absolute inset-0 glass-panel hidden flex-col z-30 overflow-y-auto">
+                    <div class="pt-12 pb-6 px-8 max-w-4xl mx-auto w-full border-b border-gray-100">
+                        <div class="flex items-center gap-4 mb-2">
+                            <div class="w-10 h-10 rounded-full bg-blue-50 flex items-center justify-center">
+                                <i class="fas fa-spider text-blue-500 text-xl"></i>
+                            </div>
+                            <h2 class="text-2xl font-light text-gray-800 tracking-tight">AtlasHub <span class="font-semibold text-blue-600">Deep Indexer</span></h2>
+                        </div>
+                        <p id="crawler-status" class="text-sm text-gray-500 font-mono typing-cursor">Awaiting query...</p>
+                    </div>
+                    <div id="search-results" class="flex-1 p-8 max-w-4xl mx-auto w-full space-y-6"></div>
+                </div>
+
+                <!-- Dashboard & Profile Full View -->
+                <div id="dashboard-modal" class="absolute inset-0 z-50 hidden flex-col bg-[#1CA5EB]/95 backdrop-blur-md transition-opacity font-sans">
+                    <!-- OS Header -->
+                    <div class="bg-[#1085c2] text-white px-6 py-4 flex justify-between items-center shrink-0 shadow-lg z-10 border-b-4 border-blue-900">
+                        <div class="flex items-center gap-4">
+                            <div class="w-10 h-10 bg-white rounded-xl flex items-center justify-center shadow-[0_4px_0_0_rgba(0,0,0,0.2)]">
+                                <i class="fas fa-satellite-dish text-[#1CA5EB] animate-pulse text-xl"></i>
+                            </div>
+                            <span class="font-black tracking-widest uppercase text-xl" style="text-shadow: 2px 2px 0px rgba(0,0,0,0.2);">AtlasHub Hub</span>
+                        </div>
+                        <button onclick="closeDashboard()" class="w-10 h-10 bg-red-500 rounded-2xl text-white hover:bg-red-400 transition-colors shadow-[0_4px_0_0_#c0392b] active:translate-y-1 active:shadow-none flex items-center justify-center border-2 border-red-700">
+                            <i class="fas fa-times text-xl"></i>
+                        </button>
+                    </div>
+
+                    <!-- AUTHENTICATION VIEW -->
+                    <div id="auth-view" class="flex-1 flex items-center justify-center bg-transparent">
+                        <div class="bg-white p-10 rounded-[2.5rem] shadow-[0_16px_0_0_#0d86c4] max-w-md w-full transform transition-all text-center mx-4 border-4 border-[#0d86c4]">
+                            <h2 id="auth-title" class="text-4xl font-black mb-8 uppercase tracking-tight text-[#1CA5EB]">System Login</h2>
+                            <div class="space-y-5">
+                                
+                                <!-- Registration Specific Fields (Hidden on Login) -->
+                                <div id="register-fields" class="hidden flex-col items-center gap-4 mb-2">
+                                    <div class="relative group cursor-pointer mb-2" onclick="document.getElementById('auth-pfp-upload').click()">
+                                        <div class="w-24 h-24 rounded-full overflow-hidden bg-gray-100 border-4 border-gray-200 shadow-inner flex items-center justify-center group-hover:border-[#1CA5EB] transition-colors">
+                                            <img id="auth-pfp-preview" src="" class="w-full h-full object-cover hidden">
+                                            <i id="auth-pfp-icon" class="fas fa-camera text-3xl text-gray-400 group-hover:text-[#1CA5EB] transition-colors"></i>
+                                        </div>
+                                        <div class="absolute -bottom-2 bg-[#ffc107] text-gray-900 text-xs font-black px-3 py-1 rounded-full border-2 border-gray-900 shadow-sm left-1/2 -translate-x-1/2 whitespace-nowrap group-hover:bg-yellow-300">ADD PIC</div>
+                                        <input type="file" id="auth-pfp-upload" accept="image/*" class="hidden" onchange="window.previewAuthPFP(event)">
+                                    </div>
+                                    <input type="text" id="auth-display-name" placeholder="YOUR NAME (e.g. Dr. Smith)" class="w-full bg-blue-50 rounded-2xl p-4 text-lg font-bold text-gray-800 border-2 border-blue-100 focus:bg-white focus:border-[#1CA5EB] transition-all outline-none text-center placeholder-gray-400 shadow-inner">
+                                </div>
+
+                                <input type="text" id="auth-username" placeholder="USERNAME" class="w-full bg-gray-100 rounded-2xl p-4 text-lg font-bold text-gray-800 border-2 border-transparent focus:bg-white focus:border-[#1CA5EB] transition-all outline-none text-center placeholder-gray-400 shadow-inner">
+                                <input type="password" id="auth-password" placeholder="PASSWORD" class="w-full bg-gray-100 rounded-2xl p-4 text-lg font-bold text-gray-800 border-2 border-transparent focus:bg-white focus:border-[#1CA5EB] transition-all outline-none text-center placeholder-gray-400 shadow-inner">
+                                <div id="auth-error" class="text-red-600 font-bold text-sm hidden bg-red-100 p-3 rounded-xl border-2 border-red-300 shadow-sm animate-bounce"></div>
+                                <button onclick="window.handleAuth()" class="w-full bg-[#ffc107] hover:bg-[#ffcd38] text-gray-900 rounded-full p-4 font-black text-2xl shadow-[0_6px_0_0_#d39e00] active:translate-y-[6px] active:shadow-none transition-all mt-4 tracking-wide border-2 border-[#d39e00]">
+                                    <span id="auth-btn-text">START</span> <i class="fas fa-play ml-1"></i>
+                                </button>
+                            </div>
+                            <div class="mt-8 text-center">
+                                <button onclick="window.toggleAuthMode()" class="text-gray-500 hover:text-[#1CA5EB] font-black transition-colors text-lg uppercase tracking-wide border-b-2 border-dashed border-gray-400 hover:border-[#1CA5EB]">
+                                    <span id="auth-switch-text">New User? Register Identity</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- DASHBOARD VIEW -->
+                    <div id="dashboard-view" class="flex-1 hidden bg-transparent p-4 sm:p-8 overflow-y-auto">
+                        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 max-w-[1600px] mx-auto min-h-full">
+                            <!-- Column 1: Profile & Bio -->
+                            <div class="lg:col-span-4 bg-white rounded-[2.5rem] shadow-[0_12px_0_0_#0d86c4] p-8 flex flex-col gap-6 border-4 border-[#0d86c4]">
+                                <div class="flex flex-col items-center mt-2">
+                                    <div class="relative group cursor-pointer mb-6" onclick="document.getElementById('pfp-upload').click()">
+                                        <div class="w-40 h-40 rounded-[2rem] overflow-hidden bg-gray-100 shadow-[0_8px_0_0_#e5e7eb] border-4 border-gray-200 flex items-center justify-center group-hover:scale-105 transition-transform">
+                                            <img id="user-pfp" src="" class="w-full h-full object-cover">
+                                        </div>
+                                        <div class="absolute inset-0 bg-[#1CA5EB]/80 rounded-[2rem] hidden group-hover:flex items-center justify-center text-white font-black text-xl transition-all border-4 border-[#1CA5EB]">
+                                            <i class="fas fa-camera mb-1"></i>
+                                        </div>
+                                        <input type="file" id="pfp-upload" accept="image/*" class="hidden" onchange="window.previewPFP(event)">
+                                        <div class="absolute -bottom-3 bg-[#ffc107] text-gray-900 text-sm font-black px-4 py-1 rounded-full border-2 border-gray-900 shadow-sm left-1/2 -translate-x-1/2">EDIT</div>
+                                    </div>
+                                    
+                                    <!-- EDITABLE USERNAME -->
+                                    <div class="flex items-center gap-3 mt-2 group w-full justify-center" title="Click to edit name">
+                                        <h3 id="display-username" contenteditable="true" onblur="window.saveUsername()" class="text-3xl font-black uppercase text-gray-800 tracking-tight text-center border-b-4 border-transparent focus:border-[#ffc107] outline-none px-2 transition-colors min-w-[150px] bg-transparent focus:bg-yellow-50 rounded-t-lg">Loading...</h3>
+                                        <div class="w-8 h-8 bg-gray-100 rounded-full flex items-center justify-center cursor-pointer group-hover:bg-[#1CA5EB] group-hover:text-white text-gray-400 transition-colors shadow-sm" onclick="document.getElementById('display-username').focus()">
+                                            <i class="fas fa-pencil-alt text-sm"></i>
+                                        </div>
+                                    </div>
+
+                                    <div class="bg-green-100 text-green-700 font-black px-4 py-1.5 rounded-full text-sm mt-4 flex items-center gap-2 border-2 border-green-300 shadow-sm uppercase tracking-widest">
+                                        <div class="w-2.5 h-2.5 rounded-full bg-green-500 animate-pulse"></div> System Online
+                                    </div>
+                                </div>
+                                <div class="flex-1 flex flex-col mt-4">
+                                    <label class="font-black text-[#1CA5EB] mb-2 uppercase text-sm tracking-widest flex items-center"><i class="fas fa-id-card mr-2 text-lg"></i> Clearance / Bio Log</label>
+                                    <textarea id="user-bio" onblur="window.saveBio()" class="flex-1 w-full bg-blue-50/50 rounded-2xl p-5 font-bold text-gray-700 focus:bg-blue-50 resize-none outline-none transition-colors border-2 border-blue-200 focus:border-[#1CA5EB] shadow-inner text-lg leading-relaxed" placeholder="Type your bio or medical clearance notes... (Auto-saves on exit)"></textarea>
+                                </div>
+                                <button onclick="window.handleLogout()" class="mt-4 w-full bg-red-100 hover:bg-red-500 hover:text-white hover:shadow-[0_4px_0_0_#c0392b] text-red-600 rounded-2xl p-4 font-black text-lg active:translate-y-1 active:shadow-none transition-all uppercase border-2 border-red-200 hover:border-red-600 tracking-widest flex justify-center items-center gap-2">
+                                    <i class="fas fa-power-off"></i> Terminate Session
+                                </button>
+                            </div>
+
+                            <!-- Column 2: Stats & Telemetry -->
+                            <div class="lg:col-span-4 flex flex-col gap-8">
+                                <div class="bg-[#ffc107] rounded-[2.5rem] shadow-[0_12px_0_0_#d39e00] p-8 text-center relative overflow-hidden transform hover:-translate-y-1 transition-transform border-4 border-[#ffcd38]">
+                                    <i class="fas fa-fire absolute -right-4 -top-4 text-[12rem] text-white opacity-40 group-hover:scale-110 transition-transform"></i>
+                                    <h4 class="font-black text-orange-900 text-xl tracking-widest relative z-10 uppercase mb-2 inline-block bg-white/30 px-4 py-1 rounded-full backdrop-blur-sm">Active Streak</h4>
+                                    <div class="text-[6rem] leading-none font-black text-white relative z-10 my-2" style="text-shadow: 4px 4px 0px rgba(0,0,0,0.1);">12</div>
+                                    <div class="font-black text-orange-900 mt-2 text-lg relative z-10 uppercase tracking-widest">Days Logged</div>
+                                </div>
+                                <div class="bg-white rounded-[2.5rem] shadow-[0_12px_0_0_#0d86c4] p-8 flex-1 flex flex-col border-4 border-[#0d86c4]">
+                                    <div class="text-[#1CA5EB] font-black tracking-widest uppercase text-xl mb-8 flex items-center border-b-2 border-blue-100 pb-4"><i class="fas fa-chart-pie mr-3 text-2xl"></i> Telemetry Data</div>
+                                    <div class="space-y-8 font-bold flex-1 flex flex-col justify-center">
+                                        <div class="group">
+                                            <div class="flex justify-between mb-3 text-gray-700">
+                                                <span class="text-lg"><i class="fas fa-microscope mr-2 text-blue-500 text-xl"></i> Clinical Labs</span><span class="text-blue-600 bg-blue-100 px-3 py-1 rounded-lg border border-blue-200 shadow-sm">45h</span>
+                                            </div>
+                                            <div class="h-5 w-full bg-gray-100 rounded-full overflow-hidden border-2 border-gray-200 shadow-inner"><div class="h-full bg-blue-500 w-[75%] rounded-full shadow-[inset_0_-3px_0_0_rgba(0,0,0,0.2)]"></div></div>
+                                        </div>
+                                        <div class="group">
+                                            <div class="flex justify-between mb-3 text-gray-700">
+                                                <span class="text-lg"><i class="fas fa-gamepad mr-2 text-yellow-500 text-xl"></i> Native Apps</span><span class="text-yellow-600 bg-yellow-100 px-3 py-1 rounded-lg border border-yellow-200 shadow-sm">12h</span>
+                                            </div>
+                                            <div class="h-5 w-full bg-gray-100 rounded-full overflow-hidden border-2 border-gray-200 shadow-inner"><div class="h-full bg-[#ffc107] w-[30%] rounded-full shadow-[inset_0_-3px_0_0_rgba(0,0,0,0.2)]"></div></div>
+                                        </div>
+                                        <div class="group">
+                                            <div class="flex justify-between mb-3 text-gray-700">
+                                                <span class="text-lg"><i class="fas fa-spider mr-2 text-green-500 text-xl"></i> Deep Indexer</span><span class="text-green-600 bg-green-100 px-3 py-1 rounded-lg border border-green-200 shadow-sm">8h</span>
+                                            </div>
+                                            <div class="h-5 w-full bg-gray-100 rounded-full overflow-hidden border-2 border-gray-200 shadow-inner"><div class="h-full bg-green-500 w-[20%] rounded-full shadow-[inset_0_-3px_0_0_rgba(0,0,0,0.2)]"></div></div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Column 3: Timetable / Scheduler -->
+                            <div class="lg:col-span-4 bg-white rounded-[2.5rem] shadow-[0_12px_0_0_#0d86c4] flex flex-col overflow-hidden border-4 border-[#0d86c4]">
+                                <div class="bg-[#1CA5EB] text-white p-6 border-b-4 border-gray-100 font-black tracking-widest uppercase text-xl flex items-center justify-between">
+                                    <span><i class="fas fa-clock mr-3 text-2xl"></i> Timetable</span>
+                                    <button onclick="window.createNewTab('atlashubic://timetable'); window.closeDashboard();" class="bg-white text-[#1CA5EB] border-4 border-[#1CA5EB] w-12 h-12 flex items-center justify-center hover:bg-[#ffc107] hover:border-[#ffc107] hover:text-gray-900 transition-colors shadow-[0_4px_0_0_#0d86c4] active:translate-y-1 active:shadow-none rounded-2xl text-xl"><i class="fas fa-expand-arrows-alt"></i></button>
+                                </div>
+                                <div class="flex-1 overflow-y-auto p-6 space-y-4 bg-blue-50/50">
+                                    <div class="bg-white border-2 border-gray-200 p-5 rounded-2xl shadow-sm flex gap-4 items-center group cursor-pointer hover:border-blue-300 transition-colors">
+                                        <div class="bg-[#1CA5EB] text-white font-mono font-black px-4 py-3 rounded-xl text-lg shadow-[0_4px_0_0_#0d86c4]">08:00</div>
+                                        <div class="font-black text-xl flex-1 text-gray-700">Neurology Lab</div>
+                                    </div>
+                                    <div class="bg-[#ffc107] border-2 border-yellow-400 p-5 rounded-2xl shadow-sm flex gap-4 items-center group cursor-pointer hover:border-yellow-500 transition-colors">
+                                        <div class="bg-white text-orange-600 font-mono font-black px-4 py-3 rounded-xl text-lg shadow-[0_4px_0_0_#d39e00]">10:30</div>
+                                        <div class="font-black text-xl flex-1 text-orange-900">Word Processing</div>
+                                    </div>
+                                    <div class="bg-white border-2 border-gray-200 p-5 rounded-2xl shadow-sm flex gap-4 items-center group cursor-pointer hover:border-blue-300 transition-colors">
+                                        <div class="bg-[#1CA5EB] text-white font-mono font-black px-4 py-3 rounded-xl text-lg shadow-[0_4px_0_0_#0d86c4]">13:00</div>
+                                        <div class="font-black text-xl flex-1 text-gray-700">Receipt Gen</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </main>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyA5tK-Q3dm5IyG68Bdd6j7NXxdGJYJX5cY",
+            authDomain: "atlashub.firebaseapp.com",
+            projectId: "atlashub",
+            storageBucket: "atlashub.firebasestorage.app",
+            messagingSenderId: "590467480687",
+            appId: "1:590467480687:web:e237f18492dc9d0845a19a"
+        };
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+        const ATLASHUB_APP_ID = "atlashub";
+
+        const addressBar = document.getElementById('address-bar');
+        const homeSearchBar = document.getElementById('home-search-bar');
+        const homeScreen = document.getElementById('home-screen');
+        const searchOverlay = document.getElementById('search-overlay');
+        const searchResults = document.getElementById('search-results');
+        const crawlerStatus = document.getElementById('crawler-status');
+        const loadingBar = document.getElementById('loading-bar');
+        const iframeContainer = document.getElementById('iframe-container');
+
+        // NATIVE APP DOM ELEMENTS
+        const wordScreen = document.getElementById('word-screen');
+        const receiptScreen = document.getElementById('receipt-screen');
+        const timetableScreen = document.getElementById('timetable-screen');
+        const googleScreen = document.getElementById('google-screen');
+        const nativeScreens = [homeScreen, wordScreen, receiptScreen, timetableScreen, googleScreen];
+
+        const HOME_URL = 'atlashubic://home';
+        
+        let tabs = [];
+        let activeTabId = null;
+
+        // ---- NATIVE APPS LOGIC ---- //
+        
+        // Google Search Launcher
+        window.executeGoogleSearch = function() {
+            const input = document.getElementById('google-internal-search');
+            const query = input.value.trim();
+            if (query) {
+                window.open(`https://www.google.com/search?q=${encodeURIComponent(query)}`, '_blank');
+                input.value = ''; // clear after search
+            } else {
+                window.open('https://www.google.com', '_blank');
+            }
+        };
+
+        // 1. Word Processor
+        window.insertWordTable = function() {
+            const rows = prompt("Number of rows?", "3") || 3;
+            const cols = prompt("Number of columns?", "3") || 3;
+            let html = `<table class="w-full border-collapse border-4 border-gray-900 my-4 text-left"><tbody>`;
+            for(let i=0; i<rows; i++){
+                html += '<tr>';
+                for(let j=0; j<cols; j++) html += `<td class="border-2 border-gray-900 p-3 min-w-[50px]"><br></td>`;
+                html += '</tr>';
+            }
+            html += '</tbody></table><p><br></p>';
+            document.execCommand('insertHTML', false, html);
+        };
+
+        window.downloadWordDoc = function() {
+            const content = document.getElementById('word-editor').innerHTML;
+            const blob = new Blob(['\ufeff', `<html xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"></head><body>${content}</body></html>`], { type: 'application/msword' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'AtlasHub_Document.doc';
+            a.click();
+        };
+
+        // 2. Receipt Maker
+        window.updateReceiptLogo = function(url) {
+            const img = document.getElementById('receipt-logo');
+            if (url.trim() !== '') { img.src = url; img.classList.remove('hidden'); }
+            else { img.classList.add('hidden'); }
+        };
+
+        window.addReceiptItem = function() {
+            const tbody = document.getElementById('receipt-items-body');
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td class="border-2 border-t-0 border-l-0 border-gray-900 p-2"><input type="text" class="w-full outline-none bg-transparent hover:bg-yellow-50 focus:bg-yellow-100 p-2" placeholder="Enter item description..."></td>
+                <td class="border-2 border-t-0 border-gray-900 p-2"><input type="number" class="w-full outline-none bg-transparent hover:bg-yellow-50 focus:bg-yellow-100 p-2 text-center receipt-qty" value="1" min="1" oninput="window.calcReceiptTotal()"></td>
+                <td class="border-2 border-t-0 border-gray-900 p-2"><input type="number" class="w-full outline-none bg-transparent hover:bg-yellow-50 focus:bg-yellow-100 p-2 text-right receipt-price" value="0" min="0" oninput="window.calcReceiptTotal()"></td>
+                <td class="border-2 border-t-0 border-r-0 border-gray-900 p-2 text-right receipt-line-total p-4">$0.00</td>
+                <td class="text-center no-print"><button onclick="this.parentElement.parentElement.remove(); window.calcReceiptTotal();" class="text-red-500 hover:text-red-700 w-8 h-8 rounded-full hover:bg-red-100 transition-colors"><i class="fas fa-trash"></i></button></td>
+            `;
+            tbody.appendChild(tr);
+        };
+
+        window.calcReceiptTotal = function() {
+            let total = 0;
+            document.querySelectorAll('#receipt-items-body tr').forEach(tr => {
+                const qty = parseFloat(tr.querySelector('.receipt-qty').value) || 0;
+                const price = parseFloat(tr.querySelector('.receipt-price').value) || 0;
+                const sub = qty * price;
+                tr.querySelector('.receipt-line-total').innerText = '$' + sub.toFixed(2);
+                total += sub;
+            });
+            document.getElementById('receipt-subtotal').innerText = '$' + total.toFixed(2);
+            document.getElementById('receipt-grand-total').innerText = '$' + total.toFixed(2);
+        };
+
+        // Signature Canvas
+        let signCanvas, signCtx, isDrawing = false;
+        function initSignatureCanvas() {
+            signCanvas = document.getElementById('sign-canvas');
+            if(signCanvas.dataset.init) return;
+            signCanvas.dataset.init = "true";
+            signCtx = signCanvas.getContext('2d');
+            signCtx.lineWidth = 3;
+            signCtx.lineCap = "round";
+            signCtx.strokeStyle = "#111827";
+
+            const getPos = (e) => {
+                const rect = signCanvas.getBoundingClientRect();
+                const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+                const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+                return { x: clientX - rect.left, y: clientY - rect.top };
+            };
+
+            const startPos = (e) => { isDrawing = true; const {x,y} = getPos(e); signCtx.beginPath(); signCtx.moveTo(x,y); e.preventDefault(); };
+            const draw = (e) => { if(!isDrawing) return; const {x,y} = getPos(e); signCtx.lineTo(x,y); signCtx.stroke(); e.preventDefault(); };
+            const stopPos = () => { isDrawing = false; signCtx.closePath(); };
+
+            signCanvas.addEventListener('mousedown', startPos);
+            signCanvas.addEventListener('mousemove', draw);
+            signCanvas.addEventListener('mouseup', stopPos);
+            signCanvas.addEventListener('mouseout', stopPos);
+            signCanvas.addEventListener('touchstart', startPos, {passive: false});
+            signCanvas.addEventListener('touchmove', draw, {passive: false});
+            signCanvas.addEventListener('touchend', stopPos);
+        }
+
+        window.clearSignature = function() {
+            if(signCtx && signCanvas) signCtx.clearRect(0, 0, signCanvas.width, signCanvas.height);
+        };
+
+        // 3. Timetable Maker
+        window.addTimetableRow = function() {
+            const tbody = document.getElementById('timetable-body');
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td class="border-4 border-gray-900 p-0 bg-gray-100"><input type="text" class="w-full h-full p-4 text-center bg-transparent outline-none uppercase font-black" value="00:00"></td>
+                <td class="border-4 border-gray-900 p-0"><div contenteditable="true" class="w-full h-full p-4 min-h-[60px] outline-none focus:bg-blue-50"></div></td>
+                <td class="border-4 border-gray-900 p-0"><div contenteditable="true" class="w-full h-full p-4 min-h-[60px] outline-none focus:bg-blue-50"></div></td>
+                <td class="border-4 border-gray-900 p-0"><div contenteditable="true" class="w-full h-full p-4 min-h-[60px] outline-none focus:bg-blue-50"></div></td>
+                <td class="border-4 border-gray-900 p-0"><div contenteditable="true" class="w-full h-full p-4 min-h-[60px] outline-none focus:bg-blue-50"></div></td>
+                <td class="border-4 border-gray-900 p-0"><div contenteditable="true" class="w-full h-full p-4 min-h-[60px] outline-none focus:bg-blue-50"></div></td>
+                <td class="text-center no-print"><button onclick="this.parentElement.parentElement.remove();" class="text-red-500 hover:text-red-700 w-8 h-8 rounded-full hover:bg-red-100 transition-colors"><i class="fas fa-trash"></i></button></td>
+            `;
+            tbody.appendChild(tr);
+        };
+
+        // Generic OS Print Exporter
+        window.printAppArea = function(elementId) {
+            const elem = document.getElementById(elementId);
+            const clone = elem.cloneNode(true);
+            
+            // Handle canvas for receipt
+            if(elementId === 'receipt-content') {
+                const canvas = document.getElementById('sign-canvas');
+                const dataUrl = canvas.toDataURL();
+                const img = document.createElement('img');
+                img.src = dataUrl;
+                img.style.maxHeight = '100px';
+                img.style.borderBottom = '4px solid #111827';
+                
+                const canvasClone = clone.querySelector('#sign-canvas');
+                canvasClone.parentNode.replaceChild(img, canvasClone);
+            }
+
+            // Convert inputs/textareas to div text for clean printing
+            clone.querySelectorAll('input:not([type="checkbox"]), textarea').forEach(input => {
+                const span = document.createElement('div');
+                span.innerHTML = input.value.replace(/\n/g, '<br>');
+                span.className = input.className;
+                input.parentNode.replaceChild(span, input);
+            });
+
+            const win = window.open('', '', 'width=1000,height=800');
+            win.document.write(`
+                <html><head><title>Export</title>
+                <script src="https://cdn.tailwindcss.com"><\/script>
+                <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+                <style>
+                    body { font-family: monospace; padding: 40px; background: white; }
+                    .no-print { display: none !important; }
+                    * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+                </style>
+                </head><body onload="setTimeout(()=>{window.print(); window.close();}, 800)">
+                ${clone.outerHTML}
+                </body></html>
+            `);
+            win.document.close();
+        };
+
+        // ---- CORE OS TABS AND NAVIGATION ---- //
+        
+        function triggerLoadAnimation() {
+            loadingBar.classList.remove('loading-active');
+            void loadingBar.offsetWidth; 
+            loadingBar.classList.add('loading-active');
+        }
+
+        function generateId() { return 'tab-' + Math.random().toString(36).substr(2, 9); }
+
+        window.createNewTab = function(url = HOME_URL) {
+            const tab = {
+                id: generateId(),
+                url: url,
+                title: url === HOME_URL ? 'New Tab' : getDomain(url),
+                history: [url],
+                historyIndex: 0,
+                iframe: null
+            };
+            tabs.push(tab);
+            window.switchTab(tab.id);
+        };
+
+        function getDomain(url) {
+            if (url === 'atlashubic://word') return 'Word Processor';
+            if (url === 'atlashubic://receipt') return 'Receipt Maker';
+            if (url === 'atlashubic://timetable') return 'Timetable';
+            if (url === 'atlashubic://google') return 'Google Search';
+            try {
+                if (url.includes('netlify.app')) return 'AtlasHub Lab';
+                if (!url.startsWith('http') && url.includes('.html')) return url.replace('.html', '').toUpperCase();
+                return new URL(url).hostname.replace('www.', '');
+            } catch (e) { return url; }
+        }
+
+        window.renderTabs = function() {
+            const container = document.getElementById('tabs-container');
+            container.innerHTML = '';
+            
+            tabs.forEach(tab => {
+                const isActive = tab.id === activeTabId;
+                const tabEl = document.createElement('div');
+                
+                const activeClasses = 'bg-white border-2 border-gray-900 border-b-0 relative z-10 before:absolute before:-bottom-1 before:left-0 before:right-0 before:h-1.5 before:bg-white text-gray-900 font-bold';
+                const inactiveClasses = 'bg-gray-300 border-2 border-transparent border-b-gray-900 text-gray-600 hover:bg-gray-400 font-medium';
+                
+                tabEl.className = `group flex items-center justify-between px-3 py-2 min-w-[150px] max-w-[220px] cursor-pointer transition-colors text-sm ${isActive ? activeClasses : inactiveClasses}`;
+                tabEl.onclick = () => window.switchTab(tab.id);
+                
+                let iconClass = 'fa-globe text-gray-400';
+                if (tab.url === HOME_URL) iconClass = 'fa-house text-blue-400';
+                else if (tab.url === 'atlashubic://google' || tab.url.includes('google.com')) iconClass = 'fa-google text-blue-500';
+                else if (tab.url.startsWith('atlashubic://')) iconClass = 'fa-laptop-code text-green-500';
+                else if (tab.url.includes('netlify.app')) iconClass = 'fa-microscope text-blue-500';
+
+                tabEl.innerHTML = `
+                    <div class="flex items-center gap-2 truncate pointer-events-none">
+                        <i class="fab ${iconClass} text-xs"></i>
+                        <span class="truncate font-medium">${tab.title}</span>
+                    </div>
+                    <button onclick="window.closeTab(event, '${tab.id}')" class="opacity-0 group-hover:opacity-100 hover:bg-gray-300 rounded-md w-5 h-5 flex items-center justify-center transition-all text-gray-500">
+                        <i class="fas fa-times text-[10px]"></i>
+                    </button>
+                `;
+                container.appendChild(tabEl);
+            });
+        };
+
+        window.switchTab = function(id) {
+            activeTabId = id;
+            const tab = tabs.find(t => t.id === id);
+            if (!tab) return;
+
+            window.renderTabs();
+            searchOverlay.classList.add('hidden'); 
+
+            // Hide all native screens and iframes first
+            nativeScreens.forEach(s => s.classList.add('hidden'));
+            Array.from(iframeContainer.children).forEach(f => f.classList.add('hidden'));
+
+            // Show appropriate content
+            addressBar.value = tab.url === HOME_URL ? '' : tab.url;
+
+            if (tab.url === HOME_URL) {
+                homeScreen.classList.remove('hidden');
+                homeSearchBar.value = '';
+            } else if (tab.url === 'atlashubic://google') {
+                googleScreen.classList.remove('hidden');
+                googleScreen.classList.add('flex');
+            } else if (tab.url === 'atlashubic://word') {
+                wordScreen.classList.remove('hidden');
+                wordScreen.classList.add('flex');
+            } else if (tab.url === 'atlashubic://receipt') {
+                receiptScreen.classList.remove('hidden');
+                receiptScreen.classList.add('flex');
+                setTimeout(initSignatureCanvas, 100);
+                if(document.querySelectorAll('#receipt-items-body tr').length === 0) window.addReceiptItem();
+            } else if (tab.url === 'atlashubic://timetable') {
+                timetableScreen.classList.remove('hidden');
+                timetableScreen.classList.add('flex');
+                if(document.querySelectorAll('#timetable-body tr').length === 0) {
+                    window.addTimetableRow();
+                    window.addTimetableRow();
+                    window.addTimetableRow();
+                }
+            } else {
+                if (!tab.iframe) {
+                    const iframe = document.createElement('iframe');
+                    iframe.className = 'w-full h-full border-none absolute inset-0 bg-white';
+                    iframe.src = tab.url;
+                    iframeContainer.appendChild(iframe);
+                    tab.iframe = iframe;
+                }
+                tab.iframe.classList.remove('hidden');
+            }
+        };
+
+        window.closeTab = function(e, id) {
+            e.stopPropagation(); 
+            if (tabs.length === 1) {
+                const tab = tabs[0];
+                if (tab.iframe) tab.iframe.remove();
+                tabs = [];
+                window.createNewTab();
+                return;
+            }
+            const tabIndex = tabs.findIndex(t => t.id === id);
+            const tab = tabs[tabIndex];
+            if (tab.iframe) tab.iframe.remove();
+            tabs.splice(tabIndex, 1);
+            if (activeTabId === id) {
+                const newIndex = Math.max(0, tabIndex - 1);
+                window.switchTab(tabs[newIndex].id);
+            } else {
+                window.renderTabs();
+            }
+        };
+
+        addressBar.addEventListener('keypress', function (e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                if(this.value.trim() === '') window.loadWebPage(HOME_URL);
+                else processInput(this.value.trim());
+                this.blur();
+            }
+        });
+
+        homeSearchBar.addEventListener('keypress', function (e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                if(this.value.trim() !== '') {
+                    addressBar.value = this.value.trim();
+                    processInput(this.value.trim());
+                }
+                this.blur();
+            }
+        });
+
+        function processInput(input) {
+            triggerLoadAnimation();
+            const urlPattern = /^(https?:\/\/)?([\w.-]+)\.([a-z]{2,6}\.?)(\/[\w.-]*)*\/?$/i;
+            if (input.startsWith('atlashubic://')) {
+                window.loadWebPage(input);
+            } else if (urlPattern.test(input) || input.startsWith('http')) {
+                let finalUrl = input.startsWith('http') ? input : 'https://' + input;
+                window.loadWebPage(finalUrl);
+            } else {
+                executeCrawler(input);
+            }
+        }
+
+        window.loadWebPage = function(url) {
+            const tab = tabs.find(t => t.id === activeTabId);
+            if (!tab) return;
+            tab.url = url;
+            tab.title = url === HOME_URL ? 'New Tab' : getDomain(url);
+            if (tab.history[tab.historyIndex] !== url) {
+                tab.history = tab.history.slice(0, tab.historyIndex + 1);
+                tab.history.push(url);
+                tab.historyIndex++;
+            }
+            if (tab.iframe && url !== HOME_URL && !url.startsWith('atlashubic://')) tab.iframe.src = url;
+            window.switchTab(activeTabId);
+        };
+
+        window.goBack = function() {
+            const tab = tabs.find(t => t.id === activeTabId);
+            if (tab && tab.historyIndex > 0) {
+                tab.historyIndex--;
+                triggerLoadAnimation();
+                tab.url = tab.history[tab.historyIndex];
+                tab.title = tab.url === HOME_URL ? 'New Tab' : getDomain(tab.url);
+                if(tab.iframe && tab.url !== HOME_URL && !tab.url.startsWith('atlashubic://')) tab.iframe.src = tab.url;
+                window.switchTab(activeTabId);
+            }
+        };
+
+        window.goForward = function() {
+            const tab = tabs.find(t => t.id === activeTabId);
+            if (tab && tab.historyIndex < tab.history.length - 1) {
+                tab.historyIndex++;
+                triggerLoadAnimation();
+                tab.url = tab.history[tab.historyIndex];
+                tab.title = tab.url === HOME_URL ? 'New Tab' : getDomain(tab.url);
+                if(tab.iframe && tab.url !== HOME_URL && !tab.url.startsWith('atlashubic://')) tab.iframe.src = tab.url;
+                window.switchTab(activeTabId);
+            }
+        };
+
+        window.reloadPage = function() {
+            triggerLoadAnimation();
+            if(!searchOverlay.classList.contains('hidden')) {
+                executeCrawler(addressBar.value);
+            } else {
+                const tab = tabs.find(t => t.id === activeTabId);
+                if(tab && tab.iframe && tab.url !== HOME_URL && !tab.url.startsWith('atlashubic://')) tab.iframe.src = tab.iframe.src;
+            }
+        };
+
+        window.goHome = function() {
+            triggerLoadAnimation();
+            window.loadWebPage(HOME_URL);
+        };
+
+        async function executeCrawler(query) {
+            const tab = tabs.find(t => t.id === activeTabId);
+            if (tab && tab.iframe) tab.iframe.classList.add('hidden');
+            nativeScreens.forEach(s => s.classList.add('hidden')); 
+            searchOverlay.classList.remove('hidden'); 
+            
+            addressBar.value = query;
+            searchResults.innerHTML = '';
+            crawlerStatus.textContent = `Deploying crawler nodes for: "${query}"...`;
+            setTimeout(() => { crawlerStatus.textContent = `Indexing global databases for: "${query}"...`; }, 600);
+
+            try {
+                const response = await fetch(`https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(query)}&utf8=&format=json&origin=*`);
+                const data = await response.json();
+                setTimeout(() => { renderSearchResults(data.query.search, query); }, 1200);
+            } catch (error) {
+                crawlerStatus.textContent = `Crawler encountered an anomaly. Connection failed.`;
+                crawlerStatus.classList.remove('typing-cursor');
+                searchResults.innerHTML = `<div class="text-red-500 bg-red-50 p-4 rounded-xl border border-red-100">Unable to index the web at this moment.</div>`;
+            }
+        }
+
+        function renderSearchResults(results, query) {
+            crawlerStatus.textContent = `Index complete. Found ${results.length} highly relevant nodes for "${query}".`;
+            crawlerStatus.classList.remove('typing-cursor');
+
+            if (results.length === 0) {
+                searchResults.innerHTML = `
+                    <div class="text-center py-12">
+                        <i class="fas fa-ghost text-4xl text-gray-300 mb-4 block"></i>
+                        <h3 class="text-lg text-gray-600">No nodes found for "${query}"</h3>
+                    </div>`;
+                return;
+            }
+
+            results.forEach((result, index) => {
+                const articleUrl = `https://en.wikipedia.org/wiki/${encodeURIComponent(result.title)}`;
+                const delay = index * 100; 
+                const card = document.createElement('div');
+                card.className = `group bg-white p-6 border-4 border-gray-900 shadow-[6px_6px_0_0_rgba(17,24,39,1)] hover:shadow-[2px_2px_0_0_rgba(17,24,39,1)] hover:translate-y-[4px] hover:translate-x-[4px] transition-all duration-150 transform opacity-0`;
+                card.style.animation = `fadeUp 0.5s ease forwards ${delay}ms`;
+                card.innerHTML = `
+                    <div class="flex items-start gap-4">
+                        <div class="pt-1 hidden sm:block">
+                            <div class="w-10 h-10 bg-gray-100 border-2 border-gray-900 flex items-center justify-center text-gray-900 group-hover:bg-blue-400 transition-colors">
+                                <i class="fas fa-globe text-sm"></i>
+                            </div>
+                        </div>
+                        <div class="flex-1">
+                            <div class="flex items-center gap-2 mb-2">
+                                <span class="text-xs font-mono text-gray-900 bg-gray-200 px-2 py-0.5 border border-gray-900">NODE:${result.pageid}</span>
+                                <span class="text-xs text-blue-600 font-bold uppercase tracking-wider">AtlasHub Index</span>
+                            </div>
+                            <a href="#" onclick="window.loadWebPage('${articleUrl}'); return false;" class="text-xl font-bold text-gray-900 group-hover:text-blue-600 transition-colors block mb-2 font-mono">
+                                ${result.title}
+                            </a>
+                            <p class="text-gray-700 text-sm leading-relaxed font-sans">${result.snippet}...</p>
+                        </div>
+                    </div>
+                `;
+                searchResults.appendChild(card);
+            });
+        }
+
+        const style = document.createElement('style');
+        style.innerHTML = `@keyframes fadeUp { to { opacity: 1; transform: translateY(0); } }`;
+        document.head.appendChild(style);
+
+        // --- DASHBOARD & AUTH LOGIC ---
+        const dashboardModal = document.getElementById('dashboard-modal');
+        const authView = document.getElementById('auth-view');
+        const dashboardView = document.getElementById('dashboard-view');
+        const authTitle = document.getElementById('auth-title');
+        const authSwitchText = document.getElementById('auth-switch-text');
+        const authUsername = document.getElementById('auth-username');
+        const displayUsername = document.getElementById('display-username');
+        const pfpImage = document.getElementById('user-pfp');
+        const authError = document.getElementById('auth-error');
+        const authBtnText = document.getElementById('auth-btn-text');
+        
+        const registerFields = document.getElementById('register-fields');
+        const authPfpPreview = document.getElementById('auth-pfp-preview');
+        const authPfpIcon = document.getElementById('auth-pfp-icon');
+        const authDisplayName = document.getElementById('auth-display-name');
+        const toolbarProfileContainer = document.getElementById('toolbar-profile-container');
+        const toolbarPfp = document.getElementById('toolbar-pfp');
+
+        let isRegistering = false;
+        let currentUser = null;
+        let unsubscribeDoc = null;
+        let authCustomPfpBase64 = null;
+
+        onAuthStateChanged(auth, (user) => {
+            if (user) {
+                currentUser = user;
+                authView.classList.add('hidden');
+                dashboardView.classList.remove('hidden');
+                authError.classList.add('hidden');
+                toolbarProfileContainer.classList.remove('hidden'); // Show in toolbar
+                loadUserData();
+            } else {
+                currentUser = null;
+                authView.classList.remove('hidden');
+                dashboardView.classList.add('hidden');
+                toolbarProfileContainer.classList.add('hidden'); // Hide from toolbar
+                displayUsername.textContent = "Loading...";
+                if (unsubscribeDoc) { unsubscribeDoc(); unsubscribeDoc = null; }
+            }
+        });
+
+        async function loadUserData() {
+            if (!currentUser) return;
+            const profileRef = doc(db, 'artifacts', ATLASHUB_APP_ID, 'users', currentUser.uid, 'profile', 'main');
+            unsubscribeDoc = onSnapshot(profileRef, (docSnap) => {
+                if (docSnap.exists()) {
+                    const data = docSnap.data();
+                    
+                    // Prevent overwriting text if the user is currently typing in those fields
+                    if (document.activeElement !== document.getElementById('display-username')) {
+                        displayUsername.textContent = data.username || "User";
+                    }
+                    if (document.activeElement !== document.getElementById('user-bio')) {
+                        document.getElementById('user-bio').value = data.bio || "";
+                    }
+                    
+                    const userImageUrl = data.pfp || `https://api.dicebear.com/7.x/bottts/svg?seed=${data.username || 'atlashubic'}`;
+                    pfpImage.src = userImageUrl;
+                    toolbarPfp.src = userImageUrl; // Sync with toolbar
+                }
+            });
+        }
+
+        window.openDashboard = function() {
+            dashboardModal.classList.remove('hidden');
+            dashboardModal.classList.add('flex');
+            
+            if (currentUser) {
+                authView.classList.add('hidden');
+                dashboardView.classList.remove('hidden');
+            } else {
+                authView.classList.remove('hidden');
+                dashboardView.classList.add('hidden');
+                // Reset auth fields
+                authCustomPfpBase64 = null;
+                authPfpPreview.classList.add('hidden');
+                authPfpIcon.classList.remove('hidden');
+                authDisplayName.value = "";
+            }
+        };
+
+        window.closeDashboard = function() {
+            dashboardModal.classList.add('hidden');
+            dashboardModal.classList.remove('flex');
+        };
+
+        window.toggleAuthMode = function() {
+            isRegistering = !isRegistering;
+            authError.classList.add('hidden');
+            if (isRegistering) {
+                authTitle.textContent = "Register Identity";
+                authSwitchText.textContent = "Existing User? System Login";
+                registerFields.classList.remove('hidden');
+                registerFields.classList.add('flex');
+            } else {
+                authTitle.textContent = "System Login";
+                authSwitchText.textContent = "New User? Register Identity";
+                registerFields.classList.add('hidden');
+                registerFields.classList.remove('flex');
+            }
+        };
+
+        window.previewAuthPFP = function(event) {
+            const file = event.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    authCustomPfpBase64 = e.target.result;
+                    authPfpPreview.src = authCustomPfpBase64;
+                    authPfpPreview.classList.remove('hidden');
+                    authPfpIcon.classList.add('hidden');
+                }
+                reader.readAsDataURL(file);
+            }
+        };
+
+        function showAuthError(msg) {
+            authError.textContent = msg;
+            authError.classList.remove('hidden');
+            authBtnText.textContent = "START";
+        }
+
+        window.handleAuth = async function() {
+            const rawUsername = authUsername.value.trim();
+            const password = document.getElementById('auth-password').value;
+            const displayName = authDisplayName.value.trim() || rawUsername; // Use provided name or default to username
+            
+            authError.classList.add('hidden');
+
+            if (!rawUsername || !password) {
+                showAuthError("ERROR: Username and Password required.");
+                return;
+            }
+            if (password.length < 6) {
+                showAuthError("ERROR: Password must be at least 6 characters.");
+                return;
+            }
+
+            const email = rawUsername.toLowerCase().replace(/[^a-z0-9]/g, '') + "@atlashub.os";
+            authBtnText.textContent = "PROCESSING...";
+
+            try {
+                if (isRegistering) {
+                    const cred = await createUserWithEmailAndPassword(auth, email, password);
+                    const finalPfp = authCustomPfpBase64 || `https://api.dicebear.com/7.x/bottts/svg?seed=${rawUsername}`;
+                    await setDoc(doc(db, 'artifacts', ATLASHUB_APP_ID, 'users', cred.user.uid, 'profile', 'main'), {
+                        username: displayName,
+                        bio: "",
+                        pfp: finalPfp,
+                        streak: 1,
+                        createdAt: new Date().toISOString()
+                    });
+                } else {
+                    await signInWithEmailAndPassword(auth, email, password);
+                }
+                authUsername.value = "";
+                document.getElementById('auth-password').value = "";
+                authDisplayName.value = "";
+            } catch (error) {
+                if (error.code === 'auth/invalid-credential' || error.code === 'auth/user-not-found') {
+                    showAuthError("ERROR: Incorrect username or password.");
+                } else if (error.code === 'auth/email-already-in-use') {
+                    showAuthError("ERROR: Username already taken. Please Login.");
+                } else {
+                    showAuthError("AUTH FAILED: " + error.message);
+                }
+            }
+            authBtnText.textContent = "START";
+        };
+
+        window.handleLogout = async function() {
+            try { await signOut(auth); } 
+            catch (error) { console.error("Logout Error", error); }
+        };
+
+        window.saveBio = async function() {
+            if (!currentUser) return;
+            const bio = document.getElementById('user-bio').value;
+            const profileRef = doc(db, 'artifacts', ATLASHUB_APP_ID, 'users', currentUser.uid, 'profile', 'main');
+            await setDoc(profileRef, { bio }, { merge: true });
+        };
+        
+        window.saveUsername = async function() {
+            if (!currentUser) return;
+            const newUsername = document.getElementById('display-username').innerText.trim();
+            if (!newUsername) return; 
+            const profileRef = doc(db, 'artifacts', ATLASHUB_APP_ID, 'users', currentUser.uid, 'profile', 'main');
+            await setDoc(profileRef, { username: newUsername }, { merge: true });
+        };
+
+        window.previewPFP = function(event) {
+            const file = event.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = async function(e) {
+                    pfpImage.src = e.target.result;
+                    if (currentUser) {
+                        const profileRef = doc(db, 'artifacts', ATLASHUB_APP_ID, 'users', currentUser.uid, 'profile', 'main');
+                        await setDoc(profileRef, { pfp: e.target.result }, { merge: true });
+                    }
+                }
+                reader.readAsDataURL(file);
+            }
+        };
+
+        document.addEventListener('keydown', function(e) {
+            if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 't') {
+                e.preventDefault();
+                window.createNewTab();
+            }
+            if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'w') {
+                e.preventDefault();
+                if (activeTabId) window.closeTab(e, activeTabId);
+            }
+        });
+
+        // System Boot
+        window.createNewTab();
+
+    </script>
+</body>
+</html>
