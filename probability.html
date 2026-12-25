@@ -762,14 +762,16 @@
         });
 
         // Initialize
+        // Set initial state (before any tab is opened)
+        volGroup.visible = true;
+        saGroup.visible = false;
+
         setTimeout(() => {
             const ls = document.getElementById('loading-screen');
             ls.style.opacity = '0';
             setTimeout(() => ls.style.display = 'none', 600);
             
             initVennData();
-            volGroup.visible = true;
-            saGroup.visible = false;
             
             requestAnimationFrame(renderLoop);
         }, 1000);

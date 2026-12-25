@@ -686,15 +686,16 @@
             });
         });
 
+        // Set initial state (before any tab is opened)
+        graphGroup.visible = false;
+        netGroup.visible = false;
+
         // Initialize and clear loading screen
         setTimeout(() => {
             const ls = document.getElementById('loading-screen');
             ls.style.opacity = '0';
             setTimeout(() => ls.style.display = 'none', 600);
-            
-            // Set initial state
-            graphGroup.visible = false;
-            netGroup.visible = false;
+
             
             requestAnimationFrame(renderLoop);
         }, 1200);
