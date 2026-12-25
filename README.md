@@ -1,15 +1,22 @@
 # AtlasHub
 
-AtlasHub is a modern educational and productivity platform that provides interactive learning modules, developer tools, notes, simulations, and utilities through a clean web interface.
+AtlasHub is a library of interactive physics, chemistry, biology and math simulations for JEE and NEET classrooms. Teachers open a simulation on the classroom screen and change values live; students open the same simulation at home.
 
 ## What's included
 
-- **Interactive science and math labs** — a large collection of standalone HTML simulations covering physics, biology, chemistry, and medical topics (e.g. circuit simulations, projectile motion, cell membrane transport, PCR thermal cycling, pulse oximetry).
-- **Math visualizers** — interactive tools for geometry, algebra, calculus, and statistics concepts (`physics-visualizer/Mathematics/`).
-- **Physics visualizers** — mechanics, electromagnetism, optics, and thermodynamics demos (`physics-visualizer/`).
-- **Games and utilities** — small browser-based games (chess, cricket, ludo, tic-tac-toe, carrom) and everyday tools.
-- **Lab dashboard and viewer** — `index.html` provides a browser-style shell for launching individual modules; `viewer.html` displays multiple labs side by side.
-- **Lab recommendation server** (`server.js`) — an Express + Model Context Protocol (MCP) server that indexes the local lab modules and recommends relevant simulations based on a search query. It also exposes a `/health` endpoint for deployment platforms.
+- **Chapter index** (`index.html`): simulations organised by NCERT Class 11 and 12 chapters, with Class and Subject filters and search. Built to be readable on a projector.
+- **Catalog** (`catalog.json`): the single list of simulations, with chapter, class, subject, keywords and links. `index.html` is built from it (via the generated `catalog.js`), and Synapse AI reads it to show "See it live" links. After editing it, run `npm run catalog` (checks that every page and tab exists, then regenerates `catalog.js`); `npm run catalog:check` fails if `catalog.js` is out of date.
+- **Simulations**: standalone HTML pages in the project root. Some pages hold several simulations behind tabs; link to one with `?tab=<name>`, for example `derivatives.html?tab=derivatives`.
+- **Shared script** (`atlas.js`): loaded by every page. Handles `?tab=` deep links, remembers a coaching centre from `?centre=<name>`, and sends usage to Umami once you paste a website ID into it.
+- **More labs**: `Physics Lab Dashboard.html`, `Math Lab Dashboard.html` and `medicof all.html` (medical and clinical labs).
+- **AtlasHub OS** (`os.html`): the earlier browser-style shell with productivity tools; `viewer.html` shows several labs side by side.
+- **Lab recommendation server** (`server.js`): an Express + Model Context Protocol (MCP) server that indexes the lab pages and recommends relevant simulations for a search query. It also exposes a `/health` endpoint for deployment platforms.
+
+## Usage tracking
+
+1. Create a free website in Umami Cloud (https://umami.is) and copy its website ID.
+2. Paste it into `UMAMI_WEBSITE_ID` at the top of `atlas.js` and deploy.
+3. Give each coaching centre its own link, such as `https://<your-site>/?centre=ace-sikar`. Every simulation opened in that browser afterwards is recorded as an `open-simulation` event with the page, tab and centre.
 
 ## Getting started
 
@@ -30,11 +37,12 @@ node cli.js inspect    # Launches the MCP Inspector for debugging the server
 ## Project structure
 
 ```
-index.html                 Main lab browser / launcher UI
+index.html                 Chapter index for JEE/NEET classes (home page)
+atlas.js                   Shared script: ?tab= deep links, centre links, Umami tracking
+os.html                    Earlier browser-style AtlasHub OS shell
 viewer.html                 Multi-tab lab viewer
 server.js                   MCP + Express server (lab search/recommendation, /health)
 cli.js                       Command-line entry point
-physics-visualizer/          Physics and math visualizer modules
 *.html (root)                Individual lab/simulation modules
 netlify/edge-functions/       Netlify Edge Function for serverless MCP access
 ```
@@ -49,6 +57,14 @@ The project can run as a standard Node.js/Express app. Configuration for common 
 
 Set the `PORT` environment variable as required by your host; `server.js` reads it automatically. The `ATLASHUB_AUTO_OPEN` environment variable controls whether the server opens a browser tab automatically on start (useful for local development, and disabled by default in cloud environments).
 
+## Credits
+
+The simulation pages, the MCP lab-search server (`server.js`) and the multi-tab viewer in this repository were created by **shree12345667 (Shree Kale)** as part of the ClonMed, ClonMedic and Clonverse projects: https://github.com/shree12345667/ClonMed. They are used here under the MIT licence, and the author's copyright notice is kept in `LICENSE`. Please credit the author when you reuse them.
+
+What this repository adds on top: the NCERT chapter index (`index.html`), the catalog and its build script (`catalog.json`, `scripts/build-catalog.mjs`), the shared script (`atlas.js`) with deep links and usage tracking, and the cleanup of duplicate and unrelated pages.
+
+This repository is not the original project. For the original work, visit the repositories above.
+
 ## License
 
-MIT
+MIT. See `LICENSE`. Original lab code Copyright (c) 2026 shree12345667; portions Copyright (c) 2026 AtlasHub contributors.
