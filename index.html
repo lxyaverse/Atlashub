@@ -154,9 +154,12 @@
             <!-- Right side tools -->
             <div class="flex gap-3 text-gray-800 ml-auto items-center">
                 <button id="timer-chip" onclick="createNewTab('atlashubic://timer')" title="Study timer" class="hidden bg-[#ffc107] border-2 border-gray-900 px-2 py-1 font-bold text-sm"></button>
+                <button id="notes-btn" onclick="window.toggleNotes()" class="hidden bg-gray-100 p-2 brutal-btn" title="Notes for this lab" aria-label="Notes for this lab" aria-pressed="false"><i class="fas fa-note-sticky text-sm"></i></button>
                 <button id="fav-btn" onclick="window.toggleFavourite()" class="hidden bg-gray-100 p-2 brutal-btn" title="Add to favourites" aria-label="Add to favourites"><i class="far fa-star text-sm"></i></button>
+                <button id="copy-link-btn" onclick="window.copyLink()" class="hidden bg-gray-100 p-2 brutal-btn" title="Copy link to this page" aria-label="Copy link to this page"><i class="fas fa-link text-sm"></i></button>
                 <button id="open-out-btn" onclick="window.openOutside()" class="hidden bg-gray-100 p-2 brutal-btn" title="Open in a browser tab" aria-label="Open in a browser tab"><i class="fas fa-up-right-from-square text-sm"></i></button>
                 <span id="net-status" class="hidden sm:block p-2" title="Online" role="status"><i class="fas fa-network-wired text-sm text-green-600"></i></span>
+                <button onclick="window.openPalette()" class="hidden sm:block bg-gray-100 p-2 brutal-btn" title="Quick actions (Ctrl+K)" aria-label="Quick actions"><i class="fas fa-bolt text-sm"></i></button>
                 <button onclick="window.openSettings()" class="bg-gray-100 p-2 brutal-btn" title="Settings" aria-label="Settings"><i class="fas fa-gear text-sm"></i></button>
                 
                 <!-- Toolbar Profile Picture -->
@@ -202,7 +205,16 @@
                 <button onclick="createNewTab('atlashubic://timer')" class="w-12 h-12 border-4 border-gray-900 rounded-2xl shadow-[4px_4px_0px_0px_#111827] bg-[#0d9488] hover:bg-teal-500 flex items-center justify-center transition-all active:translate-x-[4px] active:translate-y-[4px] active:shadow-none shrink-0" title="Study timer" aria-label="Study timer">
                     <i class="fas fa-stopwatch text-xl text-white"></i>
                 </button>
-                
+                <button onclick="createNewTab('atlashubic://calculator')" class="w-12 h-12 border-4 border-gray-900 rounded-2xl shadow-[4px_4px_0px_0px_#111827] bg-[#facc15] hover:bg-yellow-300 flex items-center justify-center transition-all active:translate-x-[4px] active:translate-y-[4px] active:shadow-none shrink-0" title="Calculator" aria-label="Calculator">
+                    <i class="fas fa-calculator text-xl text-gray-900"></i>
+                </button>
+                <button onclick="createNewTab('atlashubic://whiteboard')" class="w-12 h-12 border-4 border-gray-900 rounded-2xl shadow-[4px_4px_0px_0px_#111827] bg-white hover:bg-gray-100 flex items-center justify-center transition-all active:translate-x-[4px] active:translate-y-[4px] active:shadow-none shrink-0" title="Whiteboard" aria-label="Whiteboard">
+                    <i class="fas fa-chalkboard text-xl text-gray-900"></i>
+                </button>
+                <button onclick="createNewTab('atlashubic://planner')" class="w-12 h-12 border-4 border-gray-900 rounded-2xl shadow-[4px_4px_0px_0px_#111827] bg-[#8b5cf6] hover:bg-violet-400 flex items-center justify-center transition-all active:translate-x-[4px] active:translate-y-[4px] active:shadow-none shrink-0" title="Exam planner" aria-label="Exam planner">
+                    <i class="fas fa-list-check text-xl text-white"></i>
+                </button>
+
                 <!-- Profile / Dashboard Button -->
                 <div class="mt-auto shrink-0 pt-4">
                     <button onclick="openDashboard()" class="w-12 h-12 border-4 border-gray-900 rounded-2xl shadow-[4px_4px_0px_0px_#111827] bg-[#ff4757] hover:bg-red-400 flex items-center justify-center transition-all active:translate-x-[4px] active:translate-y-[4px] active:shadow-none" title="OS Dashboard & Profile">
@@ -239,9 +251,10 @@
                          <div id="home-suggest" class="hidden absolute left-0 right-0 top-full mt-3 bg-white border-4 border-gray-900 rounded-2xl shadow-[8px_8px_0px_0px_#111827] z-50 max-h-72 overflow-y-auto"></div>
                     </div>
 
+                    <div id="home-plan" class="w-full max-w-4xl flex flex-wrap justify-center gap-3 mb-6 z-30 empty:hidden"></div>
                     <div id="home-tiles" class="w-full max-w-4xl flex flex-wrap justify-center gap-3 mb-6 z-30"></div>
                     <div id="home-recent" class="w-full max-w-4xl mb-6 z-30"></div>
-                    <p class="mt-auto pt-4 text-sm text-gray-900 text-center">Simulations by <a class="underline font-bold" href="https://github.com/shree12345667/ClonMed" target="_blank" rel="noopener">Shree Kale</a>, MIT licence</p>
+                    <p class="mt-auto pt-4 text-sm text-gray-900 text-center"><span class="hidden sm:inline">Press <b>Ctrl+K</b> to open any lab, app or action. </span>Simulations by <a class="underline font-bold" href="https://github.com/shree12345667/ClonMed" target="_blank" rel="noopener">Shree Kale</a>, MIT licence</p>
                 </div>
 
                 <!-- Word Processor Screen -->
@@ -462,9 +475,113 @@
                         </div>
                         <button id="timer-toggle" class="bg-[#ffc107] hover:bg-yellow-300 border-4 border-gray-900 px-10 py-3 font-black text-xl shadow-[4px_4px_0_0_#111827]">Start</button>
                         <button id="timer-reset" class="ml-3 border-4 border-gray-900 px-6 py-3 font-black text-xl hover:bg-gray-100">Reset</button>
-                        <p class="mt-6 text-gray-700">It keeps running while you use other tabs, and beeps when the time is up.</p>
+                        <p id="timer-log" class="mt-6 font-bold" aria-live="polite"></p>
+                        <p class="mt-2 text-gray-700">It keeps running while you use other tabs, and beeps when the time is up.</p>
                     </div>
                 </div>
+
+                <!-- Calculator Screen -->
+                <div id="calc-screen" class="absolute inset-0 z-20 hidden flex-col items-center bg-[#fef9c3] p-4 sm:p-6 overflow-y-auto">
+                    <div class="w-full max-w-5xl grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px] items-start">
+                        <section class="bg-white border-4 border-gray-900 shadow-[8px_8px_0_0_#111827] p-4 sm:p-6">
+                            <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                                <h2 class="font-black text-2xl">Calculator</h2>
+                                <div class="flex border-4 border-gray-900" role="group" aria-label="Angles in">
+                                    <button id="calc-deg">DEG</button>
+                                    <button id="calc-rad" class="border-l-4 border-gray-900">RAD</button>
+                                </div>
+                            </div>
+                            <input id="calc-input" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" aria-label="Sum to work out"
+                                placeholder="e.g. sqrt(2*g*20)"
+                                class="w-full border-4 border-gray-900 p-3 font-mono text-2xl text-right focus:outline-none focus:bg-yellow-50">
+                            <div id="calc-result" class="font-mono font-black text-3xl sm:text-4xl text-right min-h-[3.5rem] my-3 break-all" role="status" aria-live="polite"></div>
+                            <div id="calc-keys" class="grid grid-cols-5 gap-2"></div>
+                            <p class="mt-4 text-sm text-gray-700">Type with the keyboard too. Brackets close themselves, and <b>2pi</b> means 2 × π. Press Enter for the answer.</p>
+                        </section>
+                        <div class="flex flex-col gap-6">
+                            <section class="bg-white border-4 border-gray-900 shadow-[8px_8px_0_0_#111827] p-4">
+                                <h3 class="font-black text-lg mb-1">Constants</h3>
+                                <p class="text-xs text-gray-600 mb-2">Press one to put its name in the sum.</p>
+                                <div id="calc-consts" class="max-h-72 overflow-y-auto"></div>
+                            </section>
+                            <section class="bg-white border-4 border-gray-900 shadow-[8px_8px_0_0_#111827] p-4">
+                                <div class="flex justify-between items-center mb-2">
+                                    <h3 class="font-black text-lg">History</h3>
+                                    <button id="calc-clear-history" class="text-sm font-bold underline">Clear</button>
+                                </div>
+                                <ol id="calc-history" class="font-mono text-sm max-h-72 overflow-y-auto"></ol>
+                            </section>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Whiteboard Screen -->
+                <div id="board-screen" class="absolute inset-0 z-20 hidden flex-col bg-gray-100">
+                    <div class="bg-white border-b-4 border-gray-900 p-2 sm:px-4 flex flex-wrap gap-3 items-center shrink-0">
+                        <h2 class="font-black text-xl">Whiteboard</h2>
+                        <div id="board-tools" class="flex gap-1" role="group" aria-label="Tool"></div>
+                        <div id="board-colours" class="flex flex-wrap gap-2" role="group" aria-label="Colour"></div>
+                        <div id="board-sizes" class="flex gap-1" role="group" aria-label="Thickness"></div>
+                        <select id="board-paper" aria-label="Paper" class="border-2 border-gray-900 p-2 font-bold bg-white">
+                            <option value="plain">Plain</option><option value="grid">Graph paper</option><option value="lines">Lined</option>
+                        </select>
+                        <div class="flex gap-2 ml-auto">
+                            <button id="board-undo" title="Undo (Ctrl+Z)" class="border-2 border-gray-900 px-3 py-2 font-bold hover:bg-yellow-100"><i class="fas fa-rotate-left" aria-hidden="true"></i> Undo</button>
+                            <button id="board-clear" class="border-2 border-gray-900 px-3 py-2 font-bold hover:bg-red-100">Clear</button>
+                            <button id="board-save" class="bg-[#ffc107] border-2 border-gray-900 px-3 py-2 font-black shadow-[2px_2px_0_0_#111827] hover:bg-yellow-300"><i class="fas fa-download" aria-hidden="true"></i> Save picture</button>
+                        </div>
+                    </div>
+                    <div class="flex-1 relative">
+                        <canvas id="board-canvas" class="absolute inset-0 w-full h-full bg-white touch-none cursor-crosshair" aria-label="Whiteboard. Draw with the mouse, a pen or your finger."></canvas>
+                    </div>
+                </div>
+
+                <!-- Exam Planner Screen -->
+                <div id="planner-screen" class="absolute inset-0 z-20 hidden flex-col items-center bg-[#ede9fe] p-4 sm:p-6 overflow-y-auto">
+                    <div class="w-full max-w-3xl flex flex-col gap-6">
+                        <section class="bg-white border-4 border-gray-900 shadow-[8px_8px_0_0_#111827] p-5 sm:p-6">
+                            <h2 class="font-black text-2xl mb-4">Exam countdown</h2>
+                            <div class="flex flex-wrap gap-4 mb-5">
+                                <label class="font-bold flex flex-col gap-1">Exam
+                                    <input id="plan-exam" list="plan-exams" autocomplete="off" placeholder="e.g. NEET" class="border-4 border-gray-900 p-2 focus:outline-none focus:bg-yellow-50">
+                                </label>
+                                <datalist id="plan-exams"><option value="JEE Main"><option value="JEE Advanced"><option value="NEET"><option value="Class 12 boards"></datalist>
+                                <label class="font-bold flex flex-col gap-1">Date
+                                    <input id="plan-date" type="date" class="border-4 border-gray-900 p-2 focus:outline-none focus:bg-yellow-50">
+                                </label>
+                            </div>
+                            <p id="plan-countdown" class="font-black text-3xl sm:text-5xl" aria-live="polite"></p>
+                            <p id="plan-countdown-date" class="mt-2 text-gray-700 font-bold"></p>
+                        </section>
+                        <section class="bg-white border-4 border-gray-900 shadow-[8px_8px_0_0_#111827] p-5 sm:p-6">
+                            <div class="flex justify-between items-center mb-4">
+                                <h2 class="font-black text-2xl">Tasks</h2>
+                                <span id="plan-count" class="font-bold text-gray-700" aria-live="polite"></span>
+                            </div>
+                            <form id="plan-form" class="flex gap-2 mb-4">
+                                <input id="plan-new" autocomplete="off" placeholder="e.g. Revise Rotational Motion" aria-label="New task" class="flex-1 min-w-0 border-4 border-gray-900 p-2 focus:outline-none focus:bg-yellow-50">
+                                <button class="bg-[#ffc107] hover:bg-yellow-300 border-4 border-gray-900 px-5 font-black shadow-[4px_4px_0_0_#111827]">Add</button>
+                            </form>
+                            <ul id="plan-tasks" class="space-y-2"></ul>
+                            <button id="plan-clear-done" class="hidden mt-4 font-bold underline">Remove finished tasks</button>
+                        </section>
+                    </div>
+                </div>
+
+                <!-- Lab Notes Panel -->
+                <aside id="notes-panel" class="absolute top-0 right-0 bottom-0 z-40 hidden flex-col w-full sm:w-96 bg-[#fef9c3] border-l-4 border-gray-900 shadow-[-8px_0_0_0_rgba(17,24,39,0.2)]" aria-label="Lab notes">
+                    <div class="flex items-center gap-3 p-4 border-b-4 border-gray-900">
+                        <i class="fas fa-note-sticky text-xl" aria-hidden="true"></i>
+                        <h2 id="notes-title" class="font-black text-lg flex-1 truncate">Notes</h2>
+                        <button onclick="window.closeNotes()" aria-label="Close notes" class="w-9 h-9 shrink-0 bg-red-500 text-white border-2 border-gray-900"><i class="fas fa-times"></i></button>
+                    </div>
+                    <textarea id="notes-text" aria-label="Notes for this lab" class="flex-1 p-4 bg-transparent resize-none focus:outline-none text-lg leading-relaxed"
+                        placeholder="Write what you notice: formulas, values you tried, questions for class. Each lab keeps its own notes on this device."></textarea>
+                    <div class="flex items-center gap-2 p-3 border-t-4 border-gray-900">
+                        <span id="notes-saved" class="text-sm text-gray-700 flex-1" role="status"></span>
+                        <button onclick="window.downloadNotes()" class="bg-white border-2 border-gray-900 px-3 py-1 font-bold hover:bg-yellow-100"><i class="fas fa-download" aria-hidden="true"></i> All notes</button>
+                    </div>
+                </aside>
 
                 <!-- Settings -->
                 <div id="settings-modal" class="absolute inset-0 z-50 hidden items-center justify-center bg-gray-900/60 p-4" role="dialog" aria-modal="true" aria-label="Settings">
@@ -481,9 +598,12 @@
                         </label>
                         <p class="font-bold mb-2">Keyboard shortcuts</p>
                         <ul class="mb-6 text-gray-800 space-y-1">
-                            <li><b>/</b> search</li><li><b>Alt+T</b> new tab</li><li><b>Alt+W</b> close tab</li><li><b>Alt+1</b> to <b>Alt+9</b> switch tab</li>
+                            <li><b>Ctrl+K</b> quick actions: open any lab, app or action</li>
+                            <li><b>/</b> search</li><li><b>Alt+T</b> new tab</li><li><b>Alt+Shift+T</b> reopen the tab you closed</li>
+                            <li><b>Alt+W</b> close tab, or middle-click it</li><li><b>Alt+1</b> to <b>Alt+9</b> switch tab</li>
+                            <li><b>Ctrl+Z</b> undo on the whiteboard</li>
                         </ul>
-                        <button onclick="window.clearLocalData()" class="border-4 border-gray-900 bg-red-100 hover:bg-red-200 px-4 py-2 font-bold">Clear history, favourites and drafts on this device</button>
+                        <button onclick="window.clearLocalData()" class="border-4 border-gray-900 bg-red-100 hover:bg-red-200 px-4 py-2 font-bold">Clear history, favourites, notes and drafts on this device</button>
                     </div>
                 </div>
 
@@ -621,6 +741,19 @@
 
             </div>
         </main>
+
+        <!-- Quick actions (Ctrl+K) -->
+        <div id="palette" class="absolute inset-0 z-[60] hidden items-start justify-center bg-gray-900/50 p-4 pt-[10vh] font-sans" role="dialog" aria-modal="true" aria-label="Quick actions">
+            <div class="bg-white border-4 border-gray-900 shadow-[10px_10px_0_0_#111827] w-full max-w-xl">
+                <input id="palette-input" type="text" autocomplete="off" spellcheck="false" placeholder="Type a lab, app or action"
+                    role="combobox" aria-expanded="true" aria-controls="palette-list" aria-label="Search labs, apps and actions"
+                    class="w-full p-4 text-lg border-b-4 border-gray-900 focus:outline-none">
+                <div id="palette-list" role="listbox" aria-label="Results" class="max-h-[50vh] overflow-y-auto"></div>
+                <p class="px-4 py-2 text-xs text-gray-600 border-t-2 border-gray-200">↑ ↓ to move · Enter to open · Esc to close</p>
+            </div>
+        </div>
+
+        <div id="toast" role="status" aria-live="polite" class="hidden absolute bottom-6 left-1/2 -translate-x-1/2 z-[70] max-w-[90%] bg-gray-900 text-white font-bold font-sans px-5 py-3 border-2 border-white shadow-[4px_4px_0_0_#111827]"></div>
     </div>
 
     <script type="module" src="os-ui.js"></script>

@@ -1,5 +1,7 @@
-// Lab list, search, and what this browser remembers (recent labs, favourites, settings).
+// Lab list, search, and what this browser remembers (recent labs, favourites, notes, settings).
 const KEY = "atlashub_os";
+// The whiteboard can grow large, so it has its own entry instead of being rewritten with every other change.
+export const BOARD_KEY = KEY + "_board";
 let saved = {};
 try { saved = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { /* storage blocked: nothing is remembered */ }
 
@@ -11,7 +13,7 @@ export const store = {
     },
     clear() {
         saved = {};
-        try { localStorage.removeItem(KEY); } catch (e) { /* storage blocked */ }
+        try { localStorage.removeItem(KEY); localStorage.removeItem(BOARD_KEY); } catch (e) { /* storage blocked */ }
     }
 };
 
@@ -43,8 +45,27 @@ export function searchLabs(query) {
         .map((r) => r.lab);
 }
 
-function dayKey(date) {
+export function dayKey(date) {
     return [date.getFullYear(), date.getMonth() + 1, date.getDate()].join("-");
+}
+
+// Minutes of finished focus sessions, by day, for the last 60 days.
+export function logFocus(minutes) {
+    const focus = store.get("focus", {});
+    const today = dayKey(new Date());
+    focus[today] = (focus[today] || 0) + minutes;
+    store.set("focus", Object.fromEntries(Object.entries(focus).slice(-60)));
+}
+
+export function focusMinutes(days) {
+    const focus = store.get("focus", {});
+    const day = new Date();
+    let total = 0;
+    for (let i = 0; i < days; i++) {
+        total += focus[dayKey(day)] || 0;
+        day.setDate(day.getDate() - 1);
+    }
+    return total;
 }
 
 export function recordOpen(url) {

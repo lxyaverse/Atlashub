@@ -4,7 +4,15 @@ AtlasHub is a library of interactive physics, chemistry, biology and math simula
 
 ## What's included
 
-- **Home page** (`index.html`): AtlasHub OS, a browser-style desktop. Search covers every lab page plus Wikipedia, and the built-in apps are a lab library with favourites, a study timer, a word processor, a receipt maker and a timetable. Tabs, drafts and settings are remembered on the device.
+- **Home page** (`index.html`): AtlasHub OS, a browser-style desktop. Search covers every lab page plus Wikipedia. Built-in apps:
+  - **Lab library** with favourites, and **notes for each lab** (toolbar note button; download them all as a text file).
+  - **Calculator** with degrees/radians, history, and JEE/NEET constants (g, c, h, G, Nₐ, k_B, ε₀, μ₀ and more) you can use by name, such as `h*c/500E-9`.
+  - **Whiteboard** with pen, highlighter, eraser, colours, plain, graph or lined paper, undo, and Save picture (PNG).
+  - **Exam planner**: a countdown to your exam date and a task list. Both also show on the home screen.
+  - **Study timer** that counts finished focus minutes and shows the time left in the browser tab title.
+  - A word processor, a receipt maker and a timetable.
+- **Quick actions** (`Ctrl+K`): one box to open any lab, app or action. Closed tabs come back with `Alt+Shift+T`, a middle-click closes a tab, and the link button copies the address of the open lab to share with a class.
+- Tabs, drafts, notes, the planner, the whiteboard and settings are remembered on the device.
 - **Chapter index** (`chapters.html`): simulations organised by NCERT Class 11 and 12 chapters, with Class and Subject filters and search. Built to be readable on a projector.
 - **Catalog** (`catalog.json`): the single list of simulations, with chapter, class, subject, keywords and links. `chapters.html` and the lab search are built from it (via the generated `catalog.js`), and Synapse AI reads it to show "See it live" links. After editing it, run `npm run catalog` (checks that every page and tab exists, then regenerates `catalog.js`); `npm run catalog:check` fails if `catalog.js` is out of date.
 - **Simulations**: standalone HTML pages in the project root. Some pages hold several simulations behind tabs; link to one with `?tab=<name>`, for example `derivatives.html?tab=derivatives`.
@@ -40,6 +48,9 @@ node cli.js inspect    # Launches the MCP Inspector for debugging the server
 ```
 index.html                 AtlasHub OS (home page)
 os.js, os-ui.js, os-data.js  Home page code: tabs and search, apps and settings, saved data
+os-tools.js                Calculator, whiteboard and exam planner
+os-palette.js              Quick actions (Ctrl+K)
+os-dom.js                  Small page helpers shared by the home page modules
 os.css                     Home page styles, generated: run `npm run css` after changing its classes
 chapters.html              Chapter index for JEE/NEET classes
 atlas.js                   Shared script: ?tab= deep links, centre links, Umami tracking

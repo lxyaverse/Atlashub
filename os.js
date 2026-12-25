@@ -1,5 +1,6 @@
 // AtlasHub OS: tabs, lab search, built-in apps and profile.
-import { store, labs, findLab, searchLabs, recordOpen } from "./os-data.js";
+import { store, findLab, searchLabs, recordOpen } from "./os-data.js";
+import { toast } from "./os-dom.js";
 
 // Firebase is only needed for the profile, so it loads when someone opens it (or was signed in last time).
 const firebaseConfig = {
@@ -38,16 +39,34 @@ const crawlerStatus = document.getElementById('crawler-status');
 const loadingBar = document.getElementById('loading-bar');
 const iframeContainer = document.getElementById('iframe-container');
 
-// NATIVE APP DOM ELEMENTS
-const wordScreen = document.getElementById('word-screen');
-const receiptScreen = document.getElementById('receipt-screen');
-const timetableScreen = document.getElementById('timetable-screen');
-const googleScreen = document.getElementById('google-screen');
-const labsScreen = document.getElementById('labs-screen');
-const timerScreen = document.getElementById('timer-screen');
-const nativeScreens = [homeScreen, wordScreen, receiptScreen, timetableScreen, googleScreen, labsScreen, timerScreen];
-
 const HOME_URL = 'atlashubic://home';
+
+// Built-in apps: tab title, icon, the screen that shows the app, and what to do each time it opens.
+export const APPS = {
+    'atlashubic://labs': { title: 'Lab library', icon: 'fa-flask', screen: 'labs-screen', show: () => window.renderLabs() },
+    'atlashubic://calculator': { title: 'Calculator', icon: 'fa-calculator', screen: 'calc-screen', show: () => window.showCalculator() },
+    'atlashubic://whiteboard': { title: 'Whiteboard', icon: 'fa-chalkboard', screen: 'board-screen', show: () => window.showWhiteboard() },
+    'atlashubic://planner': { title: 'Exam planner', icon: 'fa-list-check', screen: 'planner-screen', show: () => window.renderPlanner() },
+    'atlashubic://timer': { title: 'Study timer', icon: 'fa-stopwatch', screen: 'timer-screen' },
+    'atlashubic://word': { title: 'Word Processor', icon: 'fa-file-word', screen: 'word-screen' },
+    'atlashubic://receipt': { title: 'Receipt Maker', icon: 'fa-file-invoice-dollar', screen: 'receipt-screen', show: showReceipt },
+    'atlashubic://timetable': { title: 'Timetable', icon: 'fa-calendar-alt', screen: 'timetable-screen', show: showTimetable },
+    'atlashubic://google': { title: 'Google Search', icon: 'fa-google', screen: 'google-screen' },
+};
+const nativeScreens = [homeScreen, ...Object.values(APPS).map(app => document.getElementById(app.screen))];
+
+function showReceipt() {
+    setTimeout(initSignatureCanvas, 100);
+    if (document.querySelectorAll('#receipt-items-body tr').length === 0) window.addReceiptItem();
+}
+
+function showTimetable() {
+    if (document.querySelectorAll('#timetable-body tr').length === 0 && !window.loadTimetable()) {
+        window.addTimetableRow();
+        window.addTimetableRow();
+        window.addTimetableRow();
+    }
+}
 
 let tabs = [];
 let activeTabId = null;
@@ -243,12 +262,7 @@ window.createNewTab = function(url = HOME_URL) {
 };
 
 function getDomain(url) {
-    if (url === 'atlashubic://word') return 'Word Processor';
-    if (url === 'atlashubic://receipt') return 'Receipt Maker';
-    if (url === 'atlashubic://timetable') return 'Timetable';
-    if (url === 'atlashubic://google') return 'Google Search';
-    if (url === 'atlashubic://labs') return 'Lab library';
-    if (url === 'atlashubic://timer') return 'Study timer';
+    if (APPS[url]) return APPS[url].title;
     if (url.startsWith('chapters.html')) return 'NCERT chapters';
     if (url.startsWith('medicof all.html')) return 'Medical labs';
     if (findLab(url)) return findLab(url).title;
@@ -272,12 +286,14 @@ window.renderTabs = function() {
         
         tabEl.className = `group flex items-center justify-between px-3 py-2 min-w-[150px] max-w-[220px] cursor-pointer transition-colors text-sm ${isActive ? activeClasses : inactiveClasses}`;
         tabEl.onclick = () => window.switchTab(tab.id);
-        
+        tabEl.onmousedown = (e) => { if (e.button === 1) e.preventDefault(); }; // no auto-scroll on middle-click
+        tabEl.onauxclick = (e) => { if (e.button === 1) window.closeTab(e, tab.id); };
+
         let iconClass = 'fa-globe text-gray-400';
         if (tab.url === HOME_URL) iconClass = 'fa-house text-blue-400';
         else if (tab.url === 'atlashubic://google') iconClass = 'fa-google text-blue-500';
+        else if (APPS[tab.url]) iconClass = APPS[tab.url].icon + ' text-green-600';
         else if (findLab(tab.url)) iconClass = 'fa-flask text-orange-500';
-        else if (tab.url.startsWith('atlashubic://')) iconClass = 'fa-laptop-code text-green-500';
         else if (tab.url.includes('netlify.app')) iconClass = 'fa-microscope text-blue-500';
 
         tabEl.innerHTML = `
@@ -315,36 +331,16 @@ window.switchTab = function(id) {
     // Show appropriate content
     addressBar.value = tab.url === HOME_URL ? '' : tab.url;
 
+    const app = APPS[tab.url];
     if (tab.url === HOME_URL) {
         homeScreen.classList.remove('hidden');
         homeSearchBar.value = '';
         window.renderHome();
-    } else if (tab.url === 'atlashubic://google') {
-        googleScreen.classList.remove('hidden');
-        googleScreen.classList.add('flex');
-    } else if (tab.url === 'atlashubic://labs') {
-        labsScreen.classList.remove('hidden');
-        labsScreen.classList.add('flex');
-        window.renderLabs();
-    } else if (tab.url === 'atlashubic://timer') {
-        timerScreen.classList.remove('hidden');
-        timerScreen.classList.add('flex');
-    } else if (tab.url === 'atlashubic://word') {
-        wordScreen.classList.remove('hidden');
-        wordScreen.classList.add('flex');
-    } else if (tab.url === 'atlashubic://receipt') {
-        receiptScreen.classList.remove('hidden');
-        receiptScreen.classList.add('flex');
-        setTimeout(initSignatureCanvas, 100);
-        if(document.querySelectorAll('#receipt-items-body tr').length === 0) window.addReceiptItem();
-    } else if (tab.url === 'atlashubic://timetable') {
-        timetableScreen.classList.remove('hidden');
-        timetableScreen.classList.add('flex');
-        if(document.querySelectorAll('#timetable-body tr').length === 0 && !window.loadTimetable()) {
-            window.addTimetableRow();
-            window.addTimetableRow();
-            window.addTimetableRow();
-        }
+    } else if (app) {
+        const screen = document.getElementById(app.screen);
+        screen.classList.remove('hidden');
+        screen.classList.add('flex');
+        if (app.show) app.show();
     } else {
         if (!tab.iframe) {
             const iframe = document.createElement('iframe');
@@ -362,19 +358,35 @@ window.switchTab = function(id) {
     }
 };
 
+// Closed tabs, newest last, so Alt+Shift+T can bring them back with their Back history.
+const closedTabs = [];
+function forgetTab(tab) {
+    if (tab.iframe) tab.iframe.remove();
+    if (tab.url === HOME_URL) return;
+    closedTabs.push({ url: tab.url, history: tab.history, historyIndex: tab.historyIndex });
+    if (closedTabs.length > 20) closedTabs.shift();
+}
+
+window.reopenClosedTab = function() {
+    const last = closedTabs.pop();
+    if (!last) { toast('No closed tabs to reopen.'); return; }
+    const tab = { id: generateId(), url: last.url, title: getDomain(last.url), history: last.history, historyIndex: last.historyIndex, iframe: null };
+    tabs.push(tab);
+    window.switchTab(tab.id);
+};
+
 window.closeTab = function(e, id) {
-    e.stopPropagation();
+    if (e) e.stopPropagation();
     id = id || activeTabId;
     if (tabs.length === 1) {
-        const tab = tabs[0];
-        if (tab.iframe) tab.iframe.remove();
+        forgetTab(tabs[0]);
         tabs = [];
         window.createNewTab();
         return;
     }
     const tabIndex = tabs.findIndex(t => t.id === id);
     const tab = tabs[tabIndex];
-    if (tab.iframe) tab.iframe.remove();
+    forgetTab(tab);
     tabs.splice(tabIndex, 1);
     if (activeTabId === id) {
         const newIndex = Math.max(0, tabIndex - 1);
@@ -416,6 +428,7 @@ function processInput(input) {
         executeCrawler(input);
     }
 }
+window.searchFor = processInput;
 
 window.loadWebPage = function(url) {
     const tab = tabs.find(t => t.id === activeTabId);
@@ -760,14 +773,19 @@ window.previewPFP = function(event) {
 
 function onShortcut(e) {
     const typing = e.target.closest && e.target.closest('input, textarea, select, [contenteditable="true"]');
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.code === 'KeyK') {
+        e.preventDefault();
+        window.openPalette();
+        return;
+    }
     if (e.key === '/' && !typing && e.view === window) {
         e.preventDefault();
         (homeScreen.classList.contains('hidden') ? addressBar : homeSearchBar).focus();
         return;
     }
-    if (e.key === 'Escape') window.closeSettings();
+    if (e.key === 'Escape') { window.closeSettings(); window.closePalette(); }
     if (!e.altKey || e.ctrlKey || e.metaKey) return;
-    if (e.code === 'KeyT') { e.preventDefault(); window.createNewTab(); }
+    if (e.code === 'KeyT') { e.preventDefault(); if (e.shiftKey) window.reopenClosedTab(); else window.createNewTab(); }
     else if (e.code === 'KeyW') { e.preventDefault(); window.closeTab(e, activeTabId); }
     else if (/^Digit[1-9]$/.test(e.code)) {
         const tab = tabs[Number(e.code.slice(5)) - 1];
