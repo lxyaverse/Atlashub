@@ -6,3 +6,5 @@ package.json
 package-lock.json
 netlify
 scripts
+tailwind.config.cjs
+os.src.css

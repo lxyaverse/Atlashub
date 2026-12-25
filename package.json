@@ -8,6 +8,7 @@
     "check": "node --check server.js",
     "catalog": "node scripts/build-catalog.mjs",
     "catalog:check": "node scripts/build-catalog.mjs --check",
+    "css": "npx tailwindcss@3.4.17 -c tailwind.config.cjs -i os.src.css -o os.css --minify",
     "dev": "node server.js",
     "railway:login": "railway login",
     "railway:init": "railway init",
