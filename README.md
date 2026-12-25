@@ -4,12 +4,13 @@ AtlasHub is a library of interactive physics, chemistry, biology and math simula
 
 ## What's included
 
-- **Chapter index** (`index.html`): simulations organised by NCERT Class 11 and 12 chapters, with Class and Subject filters and search. Built to be readable on a projector.
-- **Catalog** (`catalog.json`): the single list of simulations, with chapter, class, subject, keywords and links. `index.html` is built from it (via the generated `catalog.js`), and Synapse AI reads it to show "See it live" links. After editing it, run `npm run catalog` (checks that every page and tab exists, then regenerates `catalog.js`); `npm run catalog:check` fails if `catalog.js` is out of date.
+- **Home page** (`index.html`): AtlasHub OS, a browser-style desktop. Search covers every lab page plus Wikipedia, and the built-in apps are a lab library with favourites, a study timer, a word processor, a receipt maker and a timetable. Tabs, drafts and settings are remembered on the device.
+- **Chapter index** (`chapters.html`): simulations organised by NCERT Class 11 and 12 chapters, with Class and Subject filters and search. Built to be readable on a projector.
+- **Catalog** (`catalog.json`): the single list of simulations, with chapter, class, subject, keywords and links. `chapters.html` and the lab search are built from it (via the generated `catalog.js`), and Synapse AI reads it to show "See it live" links. After editing it, run `npm run catalog` (checks that every page and tab exists, then regenerates `catalog.js`); `npm run catalog:check` fails if `catalog.js` is out of date.
 - **Simulations**: standalone HTML pages in the project root. Some pages hold several simulations behind tabs; link to one with `?tab=<name>`, for example `derivatives.html?tab=derivatives`.
-- **Shared script** (`atlas.js`): loaded by every page. Handles `?tab=` deep links, remembers a coaching centre from `?centre=<name>`, and sends usage to Umami once you paste a website ID into it.
+- **Shared script** (`atlas.js`): loaded by every page. Handles `?tab=` deep links, opens each page on the simulation it is named after, remembers a coaching centre from `?centre=<name>`, and sends usage to Umami once you paste a website ID into it.
 - **More labs**: `Physics Lab Dashboard.html`, `Math Lab Dashboard.html` and `medicof all.html` (medical and clinical labs).
-- **AtlasHub OS** (`os.html`): the earlier browser-style shell with productivity tools; `viewer.html` shows several labs side by side.
+- **Lab viewer** (`viewer.html`): shows several labs side by side.
 - **Lab recommendation server** (`server.js`): an Express + Model Context Protocol (MCP) server that indexes the lab pages and recommends relevant simulations for a search query. It also exposes a `/health` endpoint for deployment platforms.
 
 ## Usage tracking
@@ -25,7 +26,7 @@ npm install
 npm start
 ```
 
-This starts the server defined in `server.js` on port `3001` (or the `PORT` environment variable). Open `index.html` in a browser, or visit the served URL, to browse the available modules.
+This starts the server defined in `server.js` on port `3001` (or the `PORT` environment variable). Then open `http://localhost:3001/labs/index.html`. The home page has to be served like this; opening the file directly will not work.
 
 ### CLI
 
@@ -37,9 +38,11 @@ node cli.js inspect    # Launches the MCP Inspector for debugging the server
 ## Project structure
 
 ```
-index.html                 Chapter index for JEE/NEET classes (home page)
+index.html                 AtlasHub OS (home page)
+os.js, os-ui.js, os-data.js  Home page code: tabs and search, apps and settings, saved data
+os.css                     Home page styles, generated: run `npm run css` after changing its classes
+chapters.html              Chapter index for JEE/NEET classes
 atlas.js                   Shared script: ?tab= deep links, centre links, Umami tracking
-os.html                    Earlier browser-style AtlasHub OS shell
 viewer.html                 Multi-tab lab viewer
 server.js                   MCP + Express server (lab search/recommendation, /health)
 cli.js                       Command-line entry point
@@ -61,7 +64,7 @@ Set the `PORT` environment variable as required by your host; `server.js` reads 
 
 The simulation pages, the MCP lab-search server (`server.js`) and the multi-tab viewer in this repository were created by **shree12345667 (Shree Kale)** as part of the ClonMed, ClonMedic and Clonverse projects: https://github.com/shree12345667/ClonMed. They are used here under the MIT licence, and the author's copyright notice is kept in `LICENSE`. Please credit the author when you reuse them.
 
-What this repository adds on top: the NCERT chapter index (`index.html`), the catalog and its build script (`catalog.json`, `scripts/build-catalog.mjs`), the shared script (`atlas.js`) with deep links and usage tracking, and the cleanup of duplicate and unrelated pages.
+What this repository adds on top: the NCERT chapter index (`chapters.html`), the home page search, lab library, study timer and settings, the catalog and its build script (`catalog.json`, `scripts/build-catalog.mjs`), the shared script (`atlas.js`) with deep links and usage tracking, and the cleanup of duplicate and unrelated pages.
 
 This repository is not the original project. For the original work, visit the repositories above.
 
